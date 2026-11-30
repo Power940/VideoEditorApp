@@ -1,13 +1,15 @@
-﻿using CommunityToolkit.Maui.Core;
-using CommunityToolkit.Maui.Views;
+﻿// Third Party
 using FFMpegCore;
 using Gma.System.MouseKeyHook;
-using System.Collections.ObjectModel;
-using System.IO.Compression;
+
+// Local Namesapces
 using VideoEditorApp.Data;
 using VideoEditorApp.Helper;
-using Windows.UI.Popups;
-using Windows.UI.ViewManagement;
+
+// MAUI / built-in C#
+using CommunityToolkit.Maui.Core;
+using System.Collections.ObjectModel;
+
 
 namespace VideoEditorApp
 {
@@ -17,14 +19,26 @@ namespace VideoEditorApp
         private bool deleteImportsMode = false;
         private bool ignoreSelectionChangedImportedMedia = false;
         private readonly IKeyboardMouseEvents localHook = Hook.AppEvents();
-
+        private float TimelineScalePixelPerSecond { get; set; } = 10.0f;
+        private readonly BoxView[] ticks = new BoxView[400];
 
         public MainPage()
         {
             InitializeComponent();
 
             ImportedMediaCollection_CV.ItemsSource = ImportedMedia;
-            
+
+            for (int i = 0; i < ticks.Length; i++)
+            {
+                ticks[i] = new BoxView
+                {
+                    BackgroundColor = Color.FromArgb("#FF666666"),
+                    IsVisible = false
+                };
+                AbsoluteLayout.SetLayoutBounds(ticks[i], new RectF(0, 0, 2, 5));
+                Timeline_AL.Add(ticks[i]);
+            }
+
             UpdateImportedMediaView();
 
             SubscribeMouseKeyHook();
@@ -283,6 +297,29 @@ namespace VideoEditorApp
                     _ => PlayPause_BTN.Text
                 };
             });
+        }
+        #endregion
+
+        #region Timeline
+        public void UpdateTimeScale(object? sender, EventArgs e)
+        {
+            if (Timeline_AL.Width <= 0 || Timeline_AL.Height <= 0)
+            {
+                return;
+            }
+
+            int needed = (int)Timeline_AL.Width / (int)TimelineScalePixelPerSecond;
+            needed = needed > ticks.Length ? ticks.Length : needed;
+
+            for (int i = 0; i < needed; i++)
+            {
+                ticks[i].IsVisible = true;
+                ticks[i].TranslationX = TimelineScalePixelPerSecond * i;
+            }
+            for (int i = needed; i < ticks.Length; i++)
+            {
+                ticks[i].IsVisible = false;
+            }
         }
         #endregion
     }

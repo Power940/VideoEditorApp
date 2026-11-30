@@ -1,12 +1,4 @@
-﻿using Microsoft.VisualBasic;
-using System;
-using System.Collections.Generic;
-using System.Text;
-using System.Xml.Linq;
-using Windows.Storage.Pickers.Provider;
-using static Microsoft.Maui.ApplicationModel.Permissions;
-
-namespace VideoEditorApp
+﻿namespace VideoEditorApp.Data
 {
     public class MediaFile
     {
