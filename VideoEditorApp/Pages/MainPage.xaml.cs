@@ -1,18 +1,26 @@
-﻿using CommunityToolkit.Maui.Core;
-using CommunityToolkit.Maui.Views;
+﻿// Third Party
 using FFMpegCore;
-using System.Collections.ObjectModel;
-using System.IO.Compression;
+using Gma.System.MouseKeyHook;
+
+// Local Namesapces
 using VideoEditorApp.Data;
-using Windows.UI.Popups;
-using Windows.UI.ViewManagement;
+using VideoEditorApp.Helper;
+
+// MAUI / built-in C#
+using CommunityToolkit.Maui.Core;
+using System.Collections.ObjectModel;
+
 
 namespace VideoEditorApp
 {
     public partial class MainPage : ContentPage
     {
-
-        public ObservableCollection<ImportedMediaItemDisplay> ImportedMedia { get; set; } = new();
+        private ObservableCollection<ImportedMediaItemDisplay> ImportedMedia { get; set; } = [];
+        private bool deleteImportsMode = false;
+        private bool ignoreSelectionChangedImportedMedia = false;
+        private readonly IKeyboardMouseEvents localHook = Hook.AppEvents();
+        private float TimelineScalePixelPerSecond { get; set; } = 10.0f;
+        private readonly BoxView[] ticks = new BoxView[400];
 
         public MainPage()
         {
@@ -20,10 +28,79 @@ namespace VideoEditorApp
 
             ImportedMediaCollection_CV.ItemsSource = ImportedMedia;
 
+            for (int i = 0; i < ticks.Length; i++)
+            {
+                ticks[i] = new BoxView
+                {
+                    BackgroundColor = Color.FromArgb("#FF666666"),
+                    IsVisible = false
+                };
+                AbsoluteLayout.SetLayoutBounds(ticks[i], new RectF(0, 0, 2, 5));
+                Timeline_AL.Add(ticks[i]);
+            }
+
             UpdateImportedMediaView();
+
+            SubscribeMouseKeyHook();
         }
 
-        public void AddImportedMediaItemToView(string fullClipFilePath, string folderPath)
+        #region MouseKeyHook
+        public void SubscribeMouseKeyHook()
+        {
+            localHook.MouseDownExt += GlobalHookMouseDownExt;
+            localHook.KeyPress += GlobalHookKeyPress;
+        }
+
+        public void UnsubscribeMouseKeyHook()
+        {
+            localHook.MouseDownExt -= GlobalHookMouseDownExt;
+            localHook.KeyPress -= GlobalHookKeyPress;
+
+            //It is recommened to dispose it
+            localHook.Dispose();
+        }
+
+        private void GlobalHookKeyPress(object? sender, System.Windows.Forms.KeyPressEventArgs e)
+        {
+            switch (e.KeyChar)
+            {
+                case (char)32:
+                    PlayPause_BTN_Pressed(null, new());
+                    break;
+
+                case 'h':
+                    ToStart_BTN_Pressed(null, new());
+                    break;
+
+                case 'j':
+                    Back10_BTN_Pressed(null, new());
+                    break;
+
+                case 'k':
+                    Forward10_BTN_Pressed(null, new());
+                    break;
+
+                case 'l':
+                    ToEnd_BTN_Pressed(null, new());
+                    break;
+
+                case 'r':
+                    SpeedChange_BTN_Pressed(null, new());
+                    break;
+            }
+        }
+
+        private void GlobalHookMouseDownExt(object? sender, MouseEventExtArgs e)
+        {
+            Console.WriteLine("MouseDown: \t{0}; \t System Timestamp: \t{1}", e.Button, e.Timestamp);
+
+            // uncommenting the following line will suppress the middle mouse button click
+            // if (e.Buttons == MouseButtons.Middle) { e.Handled = true; }
+        }
+        #endregion
+
+        #region ImportedMediaHandler
+        private void AddImportedMediaItemToView(string fullClipFilePath, string folderPath)
         {
             if (FileHelperMethods.videoExtensions.Contains(Path.GetExtension(fullClipFilePath)))
             {
@@ -47,7 +124,7 @@ namespace VideoEditorApp
             }
         }
 
-        public void UpdateImportedMediaView()
+        private void UpdateImportedMediaView()
         {
             foreach (string fileFolderPath in Directory.EnumerateDirectories(FileHelperMethods.GetProxyDirectory()))
             {
@@ -58,6 +135,19 @@ namespace VideoEditorApp
             }
         }
 
+        private void ImportedMediaCollection_CV_SelectionChanged(object? sender, SelectionChangedEventArgs e)
+        {
+            if (ignoreSelectionChangedImportedMedia) { return; }
+            ImportedMediaItemDisplay item = (ImportedMediaItemDisplay)ImportedMediaCollection_CV.SelectedItem;
+            try
+            {
+                MediaPreview_ME.Source = Path.Combine(item.FolderPath, $"clip.mp4");
+            }
+            catch (Exception) { return; }
+        }
+        #endregion
+
+        #region TopRowButtons
         private async void Import_BTN_Clicked(object? sender, EventArgs e)
         {
             FileResult? file = await FileHelperMethods.PickSingleFileAsync();
@@ -109,16 +199,42 @@ namespace VideoEditorApp
             }
         }
 
-        private void ImportedMediaCollection_CV_SelectionChanged(object? sender, SelectionChangedEventArgs e)
+        private void DeleteMode_BTN_Clicked(object? sender, EventArgs e)
         {
-            ImportedMediaItemDisplay item = (ImportedMediaItemDisplay)ImportedMediaCollection_CV.SelectedItem;
-            try
-            {
-                MediaPreview_ME.Source = Path.Combine(item.FolderPath, $"clip.mp4");
-            }
-            catch (Exception) { return; }
-        }
+            deleteImportsMode = !deleteImportsMode;
 
+            if (deleteImportsMode)
+            {
+                ignoreSelectionChangedImportedMedia = true;
+                ImportedMediaCollection_CV.SelectedItem = null;
+                ImportedMediaCollection_CV.SelectedItems = null;
+                ImportedMediaCollection_CV.SelectionMode = SelectionMode.Multiple;
+            }
+            else
+            {
+                List<ImportedMediaItemDisplay> tempList = [.. ImportedMediaCollection_CV.SelectedItems.Cast<ImportedMediaItemDisplay>()];
+                foreach (ImportedMediaItemDisplay item in tempList)
+                {
+                    try
+                    {
+                        Directory.Delete(item.FolderPath, true);
+                        ImportedMedia.Remove(item);
+                    }
+                    catch (Exception ex)
+                    {
+                        System.Diagnostics.Debug.WriteLine($"Imported media deletion failed: {ex.Message}");
+                    }
+                }
+
+                ImportedMediaCollection_CV.SelectedItem = null;
+                ImportedMediaCollection_CV.SelectedItems = null;
+                ignoreSelectionChangedImportedMedia = false;
+                ImportedMediaCollection_CV.SelectionMode = SelectionMode.Single;
+            }
+        }
+        #endregion
+
+        #region MediaPreviewButtonsAndSupport
         private void ToStart_BTN_Pressed(object? sender, EventArgs e)
         {
             MediaPreview_ME.Stop();
@@ -182,5 +298,29 @@ namespace VideoEditorApp
                 };
             });
         }
+        #endregion
+
+        #region Timeline
+        public void UpdateTimeScale(object? sender, EventArgs e)
+        {
+            if (Timeline_AL.Width <= 0 || Timeline_AL.Height <= 0)
+            {
+                return;
+            }
+
+            int needed = (int)Timeline_AL.Width / (int)TimelineScalePixelPerSecond;
+            needed = needed > ticks.Length ? ticks.Length : needed;
+
+            for (int i = 0; i < needed; i++)
+            {
+                ticks[i].IsVisible = true;
+                ticks[i].TranslationX = TimelineScalePixelPerSecond * i;
+            }
+            for (int i = needed; i < ticks.Length; i++)
+            {
+                ticks[i].IsVisible = false;
+            }
+        }
+        #endregion
     }
 }
