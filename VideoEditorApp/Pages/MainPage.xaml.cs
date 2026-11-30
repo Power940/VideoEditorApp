@@ -2,9 +2,11 @@
 using CommunityToolkit.Maui.Views;
 using FFMpegCore;
 using Microsoft.Maui.Layouts;
+using Microsoft.UI.Xaml;
 using System.Collections.ObjectModel;
 using System.IO.Compression;
 using VideoEditorApp.Data;
+using Windows.Security.Cryptography.Certificates;
 using Windows.UI.Popups;
 using Windows.UI.ViewManagement;
 
@@ -14,14 +16,25 @@ namespace VideoEditorApp
     {
 
         public ObservableCollection<ImportedMediaItemDisplay> ImportedMedia { get; set; } = new();
-
-        public float TimelineScale { get; set; } = 5.0f;
+        private float TimelineScalePixelPerSecond { get; set; } = 10.0f;
+        private readonly BoxView[] ticks = new BoxView[400];
 
         public MainPage()
         {
             InitializeComponent();
 
             ImportedMediaCollection_CV.ItemsSource = ImportedMedia;
+
+            for (int i = 0; i < ticks.Length; i++)
+            {
+                ticks[i] = new BoxView
+                {
+                    BackgroundColor = Color.FromArgb("#FF666666"),
+                    IsVisible = false
+                };
+                AbsoluteLayout.SetLayoutBounds(ticks[i], new RectF(0, 0, 2, 5));
+                Timeline_AL.Add(ticks[i]);
+            }
 
             UpdateImportedMediaView();
         }
@@ -63,21 +76,22 @@ namespace VideoEditorApp
 
         public void UpdateTimeScale(object? sender, EventArgs e)
         {
-            float totalElementWidth = (float)(TimeScale_AL.Width * DeviceDisplay.Current.MainDisplayInfo.Density);
-            float totalPixelsCleared = 0;
-            float ticksPlaced = 0;
-            TimeScale_AL.ClearLogicalChildren();
-            while (totalPixelsCleared < totalElementWidth)
+            if (Timeline_AL.Width <= 0 || Timeline_AL.Height <= 0)
             {
-                totalPixelsCleared += TimelineScale;
-                BoxView tick = new BoxView()
-                {
-                    BackgroundColor = Color.FromArgb("#FF666666")
-                };
-                AbsoluteLayout.SetLayoutBounds(tick, new Rect(TimelineScale * ticksPlaced++, 1, 2, 0.3));
-                AbsoluteLayout.SetLayoutFlags(tick, AbsoluteLayoutFlags.YProportional);
-                AbsoluteLayout.SetLayoutFlags(tick, AbsoluteLayoutFlags.HeightProportional);
-                TimeScale_AL.Add(tick);
+                return;
+            }
+
+            int needed = (int)Timeline_AL.Width / (int)TimelineScalePixelPerSecond;
+            needed = needed > ticks.Length ? ticks.Length : needed;
+
+            for (int i = 0; i < needed; i++)
+            {
+                ticks[i].IsVisible = true;
+                ticks[i].TranslationX = TimelineScalePixelPerSecond * i;
+            }
+            for (int i = needed; i < ticks.Length; i++)
+            {
+                ticks[i].IsVisible = false;
             }
         }
 
