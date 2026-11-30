@@ -22,20 +22,23 @@
                     <DataTemplate>
 
                         <Grid HeightRequest="80" WidthRequest="120">
-                            <Grid.GestureRecognizers>
-                                <DragGestureRecognizer CanDrag="True" DragStarting="OnItemDragStarting" />
-                            </Grid.GestureRecognizers>
-
                             <Image Source="{Binding Thumbnail}" Aspect="AspectFill" />
                             <BoxView Color="#66000000" />
+
+                            <Border HorizontalOptions="End" VerticalOptions="Start" Margin="4" Padding="6,2" BackgroundColor="#99000000" StrokeThickness="0">
+                                <Border.GestureRecognizers>
+                                    <DragGestureRecognizer CanDrag="True" DragStarting="OnItemDragStarting"/>
+                                </Border.GestureRecognizers>
+                                <Label Text="⋮⋮" TextColor="White" FontSize="12" InputTransparent="True" />
+                            </Border>
 
                             <VerticalStackLayout Padding="4" VerticalOptions="End">
                                 <Label Text="{Binding Duration, StringFormat='{0:hh\\:mm\\:ss}'}" TextColor="White" />
                                 <Label Text="{Binding FileDisplayText}" LineBreakMode="TailTruncation" FontSize="12" TextColor="White" />
                             </VerticalStackLayout>
-                            
                         </Grid>
-                        
+
+
                     </DataTemplate>
                 </CollectionView.ItemTemplate>
                 

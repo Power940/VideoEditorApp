@@ -321,7 +321,6 @@ namespace VideoEditorApp
                 ticks[i].IsVisible = false;
             }
         }
-        #endregion
 
         private void OnItemDragStarting(object sender, DragStartingEventArgs e)
         {
@@ -343,7 +342,8 @@ namespace VideoEditorApp
 
         private void HandleDroppedObject(object item, Point cursorPos)
         {
-            // Your custom logic using cursorPos.X and cursorPos.Y
+            // TODO, when stuff can be added to the timeline look back at this
         }
+        #endregion
     }
 }
