@@ -1,9 +1,6 @@
 ﻿using FFMpegCore;
-using System;
-using System.Collections.Generic;
-using System.Text;
 
-namespace VideoEditorApp
+namespace VideoEditorApp.Helper
 {
     public static class FileHelperMethods
     {
