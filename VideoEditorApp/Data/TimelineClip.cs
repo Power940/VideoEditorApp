@@ -1,19 +1,12 @@
 ﻿namespace VideoEditorApp.Data
 {
-    internal class TimelineClip
+    internal class TimelineClip(MediaFile mediaSource, TimeSpan startPosition, TimeSpan trimStart, TimeSpan trimDuration)
     {
-        private MediaFile MediaSource { get; set; }
-        private string StartPosition { get; set; }
-        private string EndPosition { get; set; }
-        private int TrimStart { get; set; }
-        private int TrimDuration { get; set; }
-
-        public TimelineClip(MediaFile mediaSource, string startPosition, string endPosition)
-        {
-            MediaSource = mediaSource;
-            StartPosition = startPosition;
-            EndPosition = endPosition;
-        }
+        private MediaFile MediaSource { get; set; } = mediaSource;
+        private TimeSpan StartPosition { get; set; } = startPosition;
+        private TimeSpan EndPosition { get; set; } = startPosition + trimDuration;
+        private TimeSpan TrimStart { get; set; } = trimStart;
+        private TimeSpan TrimDuration { get; set; } = trimDuration;
 
         public override string ToString()
         {
