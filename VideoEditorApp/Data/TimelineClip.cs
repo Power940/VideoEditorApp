@@ -1,7 +1,4 @@
-﻿using FFMpegCore;
-using Microsoft.Extensions.Options;
-
-namespace VideoEditorApp.Data
+﻿namespace VideoEditorApp.Data
 {
     internal class TimelineClip(MediaFile mediaSource, TimeSpan startPosition, TimeSpan trimStart, TimeSpan trimDuration)
     {
