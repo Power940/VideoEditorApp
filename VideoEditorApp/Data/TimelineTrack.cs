@@ -1,14 +1,7 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Diagnostics;
-using System.Security.Principal;
-using System.Text;
-
-namespace VideoEditorApp.Data
+﻿namespace VideoEditorApp.Data
 {
     internal class TimelineTrack
     {
-
         private TimelineClip[]? TimelineClips { get; set; }
         private bool IsVideo { get; set; }
 

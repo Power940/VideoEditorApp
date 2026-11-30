@@ -1,8 +1,4 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Text;
-
-namespace VideoEditorApp.Data
+﻿namespace VideoEditorApp.Data
 {
     public class ImportedMediaItemDisplay
     {
