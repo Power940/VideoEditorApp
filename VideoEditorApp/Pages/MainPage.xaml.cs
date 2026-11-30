@@ -2,6 +2,8 @@
 using CommunityToolkit.Maui.Views;
 using FFMpegCore;
 using Gma.System.MouseKeyHook;
+using Microsoft.Maui.Layouts;
+using Microsoft.UI.Xaml;
 using System.Collections.ObjectModel;
 using System.IO.Compression;
 using VideoEditorApp.Data;
@@ -18,13 +20,27 @@ namespace VideoEditorApp
         private bool ignoreSelectionChangedImportedMedia = false;
         private readonly IKeyboardMouseEvents localHook = Hook.AppEvents();
 
+        public ObservableCollection<ImportedMediaItemDisplay> ImportedMedia { get; set; } = new();
+        private float TimelineScalePixelPerSecond { get; set; } = 10.0f;
+        private readonly BoxView[] ticks = new BoxView[400];
 
         public MainPage()
         {
             InitializeComponent();
 
             ImportedMediaCollection_CV.ItemsSource = ImportedMedia;
-            
+
+            for (int i = 0; i < ticks.Length; i++)
+            {
+                ticks[i] = new BoxView
+                {
+                    BackgroundColor = Color.FromArgb("#FF666666"),
+                    IsVisible = false
+                };
+                AbsoluteLayout.SetLayoutBounds(ticks[i], new RectF(0, 0, 2, 5));
+                Timeline_AL.Add(ticks[i]);
+            }
+
             UpdateImportedMediaView();
 
             SubscribeMouseKeyHook();
@@ -134,6 +150,27 @@ namespace VideoEditorApp
         #endregion
 
         #region TopRowButtons
+        public void UpdateTimeScale(object? sender, EventArgs e)
+        {
+            if (Timeline_AL.Width <= 0 || Timeline_AL.Height <= 0)
+            {
+                return;
+            }
+
+            int needed = (int)Timeline_AL.Width / (int)TimelineScalePixelPerSecond;
+            needed = needed > ticks.Length ? ticks.Length : needed;
+
+            for (int i = 0; i < needed; i++)
+            {
+                ticks[i].IsVisible = true;
+                ticks[i].TranslationX = TimelineScalePixelPerSecond * i;
+            }
+            for (int i = needed; i < ticks.Length; i++)
+            {
+                ticks[i].IsVisible = false;
+            }
+        }
+
         private async void Import_BTN_Clicked(object? sender, EventArgs e)
         {
             FileResult? file = await FileHelperMethods.PickSingleFileAsync();
