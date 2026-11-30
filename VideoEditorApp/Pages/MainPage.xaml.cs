@@ -322,5 +322,28 @@ namespace VideoEditorApp
             }
         }
         #endregion
+
+        private void OnItemDragStarting(object sender, DragStartingEventArgs e)
+        {
+            if (sender is DragGestureRecognizer recognizer && recognizer.Parent is VisualElement draggedView)
+            {
+                e.Data.Properties.Add("DraggedItem", draggedView.BindingContext);
+            }
+        }
+
+        private void OnPageDrop(object sender, DropEventArgs e)
+        {
+            Point? cursorPosition = e.GetPosition(this);
+
+            if (cursorPosition.HasValue && e.Data.Properties.TryGetValue("DraggedItem", out var item))
+            {
+                HandleDroppedObject(item, cursorPosition.Value);
+            }
+        }
+
+        private void HandleDroppedObject(object item, Point cursorPos)
+        {
+            // Your custom logic using cursorPos.X and cursorPos.Y
+        }
     }
 }

@@ -5,7 +5,11 @@
              x:Class="VideoEditorApp.MainPage">
 
     <Grid RowDefinitions="50, 2*, *" ColumnDefinitions="2*, 5*, 2*">
-        
+        <Grid.GestureRecognizers>
+            <DropGestureRecognizer AllowDrop="True" Drop="OnPageDrop" />
+        </Grid.GestureRecognizers>
+
+
         <Border Grid.Row="1" Stroke="Black">
 
             <CollectionView x:Name="ImportedMediaCollection_CV" SelectionMode="Single" SelectionChanged="ImportedMediaCollection_CV_SelectionChanged">
@@ -16,11 +20,13 @@
 
                 <CollectionView.ItemTemplate>
                     <DataTemplate>
-                        
-                        <Grid HeightRequest="80" WidthRequest="120">
-                            
-                            <Image Source="{Binding Thumbnail}" Aspect="AspectFill" />
 
+                        <Grid HeightRequest="80" WidthRequest="120">
+                            <Grid.GestureRecognizers>
+                                <DragGestureRecognizer CanDrag="True" DragStarting="OnItemDragStarting" />
+                            </Grid.GestureRecognizers>
+
+                            <Image Source="{Binding Thumbnail}" Aspect="AspectFill" />
                             <BoxView Color="#66000000" />
 
                             <VerticalStackLayout Padding="4" VerticalOptions="End">
