@@ -24,6 +24,8 @@ namespace VideoEditorApp
         private readonly Border[] clips = new Border[150];
         private TimeSpan trackStart = TimeSpan.Zero;
         private TimeSpan trackEnd = TimeSpan.FromMinutes(2);
+        private Border? selected;
+
 
         public MainPage()
         {
@@ -42,6 +44,9 @@ namespace VideoEditorApp
                 Timeline_AL.Add(ticks[i]);
             }
 
+            TapGestureRecognizer tapGesture = new();
+            tapGesture.Tapped += TimelineClip_Tapped;
+
             for (int i = 0; i < clips.Length; i++)
             {
                 clips[i] = new Border
@@ -54,6 +59,8 @@ namespace VideoEditorApp
                         Aspect = Aspect.AspectFill
                     },
                     BackgroundColor = Color.FromArgb("#FF777777")
+                    ,
+                    GestureRecognizers = { tapGesture }
                 };
                 AbsoluteLayout.SetLayoutFlags(clips[i], Microsoft.Maui.Layouts.AbsoluteLayoutFlags.YProportional | Microsoft.Maui.Layouts.AbsoluteLayoutFlags.HeightProportional);
                 Timeline_AL.Add(clips[i]);
@@ -106,6 +113,16 @@ namespace VideoEditorApp
 
                 case 'r':
                     SpeedChange_BTN_Pressed(null, new());
+                    break;
+
+                case (char)127:
+                    if (selected != null)
+                    {
+                        foreach (TimelineTrack track in TimelineTracks)
+                        {
+                            track.TimelineClips.Remove(selected);
+                        }
+                    }
                     break;
             }
         }
@@ -389,11 +406,12 @@ namespace VideoEditorApp
                 {
                     var currentClip = clips[clipsDisplayed++];
                     currentClip.IsVisible = true;
+                    currentClip.BindingContext = currentClip;
 
                     double startX = GeneralHelper.MapFromTimeSpan(clip.StartPosition, trackStart, trackEnd, range.Item1, range.Item2);
                     double endX = GeneralHelper.MapFromTimeSpan(clip.EndPosition, trackStart, trackEnd, range.Item1, range.Item2);
 
-                    AbsoluteLayout.SetLayoutBounds( currentClip, new Rect(startX, trackHeight, endX - startX, 0.12));
+                    AbsoluteLayout.SetLayoutBounds(currentClip, new Rect(startX, trackHeight, endX - startX, 0.12));
                 }
                 trackHeight += 0.15;
             }
@@ -516,6 +534,14 @@ namespace VideoEditorApp
 
                     UpdateClipDisplay();
                 }
+            }
+        }
+
+        private void TimelineClip_Tapped(object sender, TappedEventArgs e)
+        {
+            if (sender is View view && view.BindingContext is Border clip)
+            {
+                selected = clip;
             }
         }
         #endregion
