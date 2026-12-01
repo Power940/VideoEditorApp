@@ -9,6 +9,7 @@ using VideoEditorApp.Helper;
 // MAUI / built-in C#
 using CommunityToolkit.Maui.Core;
 using System.Collections.ObjectModel;
+using Microsoft.Maui.Controls.Shapes;
 
 
 namespace VideoEditorApp
@@ -16,11 +17,13 @@ namespace VideoEditorApp
     public partial class MainPage : ContentPage
     {
         private ObservableCollection<ImportedMediaItemDisplay> ImportedMedia { get; set; } = [];
+        private TimelineTrack[] TimelineTracks { get; set; } = [ new(true), new(true), new(true), new(false), new(false), new(false) ];
         private bool deleteImportsMode = false;
         private bool ignoreSelectionChangedImportedMedia = false;
         private readonly IKeyboardMouseEvents localHook = Hook.AppEvents();
         private float TimelineScalePixelPerSecond { get; set; } = 10.0f;
         private readonly BoxView[] ticks = new BoxView[400];
+        private readonly Border[] clips = new Border[150];
 
         public MainPage()
         {
@@ -37,6 +40,21 @@ namespace VideoEditorApp
                 };
                 AbsoluteLayout.SetLayoutBounds(ticks[i], new RectF(0, 0, 2, 5));
                 Timeline_AL.Add(ticks[i]);
+            }
+
+            for (int i = 0; i < clips.Length; i++)
+            {
+                clips[i] = new Border
+                {
+                    IsVisible = false,
+                    Content = new Image
+                    {
+                        Aspect = Aspect.AspectFill
+                    }
+                };
+                AbsoluteLayout.SetLayoutFlags(clips[i], Microsoft.Maui.Layouts.AbsoluteLayoutFlags.YProportional);
+                AbsoluteLayout.SetLayoutFlags(clips[i], Microsoft.Maui.Layouts.AbsoluteLayoutFlags.HeightProportional);
+                Timeline_AL.Add(clips[i]);
             }
 
             UpdateImportedMediaView();
@@ -319,6 +337,26 @@ namespace VideoEditorApp
             for (int i = needed; i < ticks.Length; i++)
             {
                 ticks[i].IsVisible = false;
+            }
+        }
+
+        public void UpdateClipDisplay()
+        {
+            float trackHeight = 15.0f;
+            int clipsDisplayed = 0;
+            foreach (var track in TimelineTracks)
+            {
+                foreach (var clip in track.TimelineClips)
+                {
+                    var currentClip = clips[clipsDisplayed++];
+                    AbsoluteLayout.SetLayoutBounds(currentClip, new RectF(0, 0, 2, 5));
+                }
+                trackHeight += 15.0f;
+            }
+
+            for (int i = clipsDisplayed; i < clips.Count(); i++)
+            {
+                clips[i].IsVisible = false;
             }
         }
         #endregion

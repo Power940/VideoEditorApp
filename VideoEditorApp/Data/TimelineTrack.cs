@@ -2,17 +2,17 @@
 {
     internal class TimelineTrack
     {
-        private TimelineClip[]? TimelineClips { get; set; }
+        public List<TimelineClip> TimelineClips { get; set; } = [];
         private bool IsVideo { get; set; }
 
-        TimelineTrack (bool isVideo)
+        public TimelineTrack (bool isVideo)
         {
             IsVideo = isVideo;
         }
 
         public override string ToString()
         {
-            return $"Clips: {(TimelineClips ?? []).Length}, isVideoTrack: {IsVideo}";
+            return $"Clips: {TimelineClips?.Count}, isVideoTrack: {IsVideo}";
         }
     }
 }

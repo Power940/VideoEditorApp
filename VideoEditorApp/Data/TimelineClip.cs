@@ -3,16 +3,19 @@
     internal class TimelineClip
     {
         private MediaFile MediaSource { get; set; }
-        private string StartPosition { get; set; }
-        private string EndPosition { get; set; }
-        private int TrimStart { get; set; }
-        private int TrimDuration { get; set; }
+        private TimeSpan StartPosition { get; set; }
+        private TimeSpan EndPosition { get; set; }
+        private TimeSpan TrimStart { get; set; }
+        private TimeSpan TrimDuration { get; set; }
 
-        public TimelineClip(MediaFile mediaSource, string startPosition, string endPosition)
+        public TimelineClip(MediaFile mediaSource, TimeSpan startPosition, TimeSpan trimStart, TimeSpan trimDuration)
         {
             MediaSource = mediaSource;
             StartPosition = startPosition;
-            EndPosition = endPosition;
+            TrimStart = trimStart;
+            TrimDuration = trimDuration;
+
+            EndPosition = StartPosition + TrimDuration;
         }
 
         public override string ToString()
