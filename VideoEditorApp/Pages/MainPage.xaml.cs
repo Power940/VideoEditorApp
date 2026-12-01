@@ -17,7 +17,6 @@ namespace VideoEditorApp
     {
         private ObservableCollection<ImportedMediaItemDisplay> ImportedMedia { get; set; } = [];
         private bool deleteImportsMode = false;
-        private bool ignoreSelectionChangedImportedMedia = false;
         private readonly IKeyboardMouseEvents localHook = Hook.AppEvents();
         private float TimelineScalePixelPerSecond { get; set; } = 10.0f;
         private readonly BoxView[] ticks = new BoxView[400];
@@ -128,7 +127,7 @@ namespace VideoEditorApp
         {
             foreach (string fileFolderPath in Directory.EnumerateDirectories(FileHelperMethods.GetProxyDirectory()))
             {
-                string? clipFile = Directory.EnumerateFiles(fileFolderPath, "clip.*").FirstOrDefault();
+                string? clipFile = Directory.EnumerateFiles(fileFolderPath, "clip.mp4").FirstOrDefault() ?? Directory.EnumerateFiles(fileFolderPath, "clip.wav").FirstOrDefault();
                 if (String.IsNullOrWhiteSpace(clipFile)) { continue; }
 
                 AddImportedMediaItemToView(clipFile, fileFolderPath);
@@ -143,7 +142,14 @@ namespace VideoEditorApp
             {
                 try
                 {
-                    MediaPreview_ME.Source = Path.Combine(item.FolderPath, $"clip.mp4");
+                    if (File.Exists(Path.Combine(item.FolderPath, $"clip.mp4")))
+                    {
+                        MediaPreview_ME.Source = Path.Combine(item.FolderPath, $"clip.mp4");
+                    }
+                    else if (File.Exists(Path.Combine(item.FolderPath, $"clip.wav")))
+                    {
+                        MediaPreview_ME.Source = Path.Combine(item.FolderPath, $"clip.wav");
+                    }
                 }
                 catch (Exception) { return; }
             }
@@ -167,23 +173,24 @@ namespace VideoEditorApp
             FileResult? file = await FileHelperMethods.PickSingleFileAsync();
             if (file == null) { return; }
 
-            string folderPath = Path.Combine(FileHelperMethods.GetProxyDirectory(), Path.GetFileNameWithoutExtension(file.FileName));
+            string? folderPathVideo = Path.Combine(FileHelperMethods.GetProxyDirectory(), Path.GetFileNameWithoutExtension(file.FileName) + "_Video");
+            string? folderPathAudio = Path.Combine(FileHelperMethods.GetProxyDirectory(), Path.GetFileNameWithoutExtension(file.FileName) + "_Audio");
 
-            if (Directory.Exists(folderPath))
-            {
-                folderPath += "(1)";
-                int i = 2;
-                while (Directory.Exists(folderPath))
-                {
-                    folderPath = $"{folderPath[..^2]}{i++})";
-                }
-            }
+            if (FileHelperMethods.GetRawVideoAudioData(file.FullPath).VideoStreams.Count == 0) { folderPathVideo = null; }
+            if (FileHelperMethods.GetRawVideoAudioData(file.FullPath).AudioStreams.Count == 0) { folderPathAudio = null; }
+            if (Directory.Exists(folderPathVideo)) { Directory.Delete(folderPathVideo, true); }
+            if (Directory.Exists(folderPathAudio)) { Directory.Delete(folderPathAudio, true); }
+            if (folderPathVideo is not null) { Directory.CreateDirectory(folderPathVideo); }
+            if (folderPathAudio is not null) { Directory.CreateDirectory(folderPathAudio); }
 
-            Directory.CreateDirectory(folderPath);
+            await FileHelperMethods.Create720pSplitVideoAudioAsync(
+                file.FullPath,
+                folderPathVideo is null ? null : Path.Combine(folderPathVideo, "clip.mp4"),
+                folderPathAudio is null ? null : Path.Combine(folderPathAudio, "clip.wav")
+                );
 
-            File.Copy(file.FullPath, Path.Combine(folderPath, $"clip{Path.GetExtension(file.FileName)}"));
-
-            AddImportedMediaItemToView(Path.Combine(folderPath, $"clip{Path.GetExtension(file.FileName)}"), folderPath);
+            if (folderPathVideo is not null) { AddImportedMediaItemToView(Path.Combine(folderPathVideo, $"clip.mp4"), folderPathVideo); }
+            if (folderPathAudio is not null) { AddImportedMediaItemToView(Path.Combine(folderPathAudio, $"clip.wav"), folderPathAudio); }
         }
 
         private async void ImportMulti_BTN_Clicked(object? sender, EventArgs e)
@@ -193,23 +200,24 @@ namespace VideoEditorApp
 
             foreach(FileResult file in files)
             {
-                string folderPath = Path.Combine(FileHelperMethods.GetProxyDirectory(), Path.GetFileNameWithoutExtension(file.FileName));
+                string? folderPathVideo = Path.Combine(FileHelperMethods.GetProxyDirectory(), Path.GetFileNameWithoutExtension(file.FileName) + "_Video");
+                string? folderPathAudio = Path.Combine(FileHelperMethods.GetProxyDirectory(), Path.GetFileNameWithoutExtension(file.FileName) + "_Audio");
 
-                if (Directory.Exists(folderPath))
-                {
-                    folderPath += "(1)";
-                    int i = 2;
-                    while (Directory.Exists(folderPath))
-                    {
-                        folderPath = $"{folderPath[..^2]}{i++})";
-                    }
-                }
+                if (FileHelperMethods.GetRawVideoAudioData(file.FullPath).VideoStreams.Count == 0) { folderPathVideo = null; }
+                if (FileHelperMethods.GetRawVideoAudioData(file.FullPath).AudioStreams.Count == 0) { folderPathAudio = null; }
+                if (Directory.Exists(folderPathVideo)) { Directory.Delete(folderPathVideo, true); }
+                if (Directory.Exists(folderPathAudio)) { Directory.Delete(folderPathAudio, true); }
+                if (folderPathVideo is not null) { Directory.CreateDirectory(folderPathVideo); }
+                if (folderPathAudio is not null) { Directory.CreateDirectory(folderPathAudio); }
 
-                Directory.CreateDirectory(folderPath);
+                await FileHelperMethods.Create720pSplitVideoAudioAsync(
+                    file.FullPath,
+                    folderPathVideo is null ? null : Path.Combine(folderPathVideo, "clip.mp4"),
+                    folderPathAudio is null ? null : Path.Combine(folderPathAudio, "clip.wav")
+                    );
 
-                File.Copy(file.FullPath, Path.Combine(folderPath, $"clip{Path.GetExtension(file.FileName)}"));
-
-                AddImportedMediaItemToView(Path.Combine(folderPath, $"clip{Path.GetExtension(file.FileName)}"), folderPath);
+                if (folderPathVideo is not null) { AddImportedMediaItemToView(Path.Combine(folderPathVideo, $"clip.mp4"), folderPathVideo); }
+                if (folderPathAudio is not null) { AddImportedMediaItemToView(Path.Combine(folderPathAudio, $"clip.wav"), folderPathAudio); }
             }
         }
 
@@ -219,7 +227,6 @@ namespace VideoEditorApp
 
             if (deleteImportsMode)
             {
-                ignoreSelectionChangedImportedMedia = true;
                 ImportedMediaCollection_CV.SelectedItem = null;
                 ImportedMediaCollection_CV.SelectedItems = null;
                 ImportedMediaCollection_CV.SelectionMode = SelectionMode.Multiple;
@@ -231,7 +238,7 @@ namespace VideoEditorApp
                 if (MediaPreview_ME.Source is not null)
                 {
                     string? temp = MediaPreview_ME.Source.ToString()[6..];
-                    if (temp is not null && tempList.Any(i => temp == Path.Combine(i.FolderPath, $"clip.mp4")))
+                    if (temp is not null && tempList.Any(i => temp == Path.Combine(i.FolderPath, $"clip.mp4") || temp == Path.Combine(i.FolderPath, $"clip.wav")))
                     {
                         MediaPreview_ME.Source = null;
                         MediaPreview_ME.Stop();
@@ -253,7 +260,6 @@ namespace VideoEditorApp
 
                 ImportedMediaCollection_CV.SelectedItem = null;
                 ImportedMediaCollection_CV.SelectedItems = null;
-                ignoreSelectionChangedImportedMedia = false;
                 ImportedMediaCollection_CV.SelectionMode = SelectionMode.Single;
             }
         }
@@ -355,7 +361,7 @@ namespace VideoEditorApp
             }
         }
 
-        private void OnPageDrop(object sender, DropEventArgs e)
+        private void OnPageDrop(object? sender, DropEventArgs e)
         {
             Point? cursorPosition = e.GetPosition(this);
 
