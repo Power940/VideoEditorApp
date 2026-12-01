@@ -135,15 +135,29 @@ namespace VideoEditorApp
             }
         }
 
-        private void ImportedMediaCollection_CV_SelectionChanged(object? sender, SelectionChangedEventArgs e)
+        private void ImportedMediaItem_Tapped(object sender, TappedEventArgs e)
         {
-            if (ignoreSelectionChangedImportedMedia) { return; }
-            ImportedMediaItemDisplay item = (ImportedMediaItemDisplay)ImportedMediaCollection_CV.SelectedItem;
-            try
+            ImportedMediaItemDisplay item = (ImportedMediaItemDisplay)((View)sender).BindingContext;
+
+            if (ImportedMediaCollection_CV.SelectionMode == SelectionMode.Single)
             {
-                MediaPreview_ME.Source = Path.Combine(item.FolderPath, $"clip.mp4");
+                try
+                {
+                    MediaPreview_ME.Source = Path.Combine(item.FolderPath, $"clip.mp4");
+                }
+                catch (Exception) { return; }
             }
-            catch (Exception) { return; }
+            else if (ImportedMediaCollection_CV.SelectionMode == SelectionMode.Multiple)
+            {
+                if (ImportedMediaCollection_CV.SelectedItems.Contains(item))
+                {
+                    ImportedMediaCollection_CV.SelectedItems.Remove(item);
+                }
+                else
+                {
+                    ImportedMediaCollection_CV.SelectedItems.Add(item);
+                }
+            }
         }
         #endregion
 
@@ -213,6 +227,17 @@ namespace VideoEditorApp
             else
             {
                 List<ImportedMediaItemDisplay> tempList = [.. ImportedMediaCollection_CV.SelectedItems.Cast<ImportedMediaItemDisplay>()];
+
+                if (MediaPreview_ME.Source is not null)
+                {
+                    string? temp = MediaPreview_ME.Source.ToString()[6..];
+                    if (temp is not null && tempList.Any(i => temp == Path.Combine(i.FolderPath, $"clip.mp4")))
+                    {
+                        MediaPreview_ME.Source = null;
+                        MediaPreview_ME.Stop();
+                    }
+                }
+
                 foreach (ImportedMediaItemDisplay item in tempList)
                 {
                     try
@@ -322,7 +347,7 @@ namespace VideoEditorApp
             }
         }
 
-        private void OnItemDragStarting(object sender, DragStartingEventArgs e)
+        private void ImportedMediaItem_DragStarting(object sender, DragStartingEventArgs e)
         {
             if (sender is DragGestureRecognizer recognizer && recognizer.Parent is VisualElement draggedView)
             {

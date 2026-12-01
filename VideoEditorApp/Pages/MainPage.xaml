@@ -12,7 +12,7 @@
 
         <Border Grid.Row="1" Stroke="Black">
 
-            <CollectionView x:Name="ImportedMediaCollection_CV" SelectionMode="Single" SelectionChanged="ImportedMediaCollection_CV_SelectionChanged">
+            <CollectionView x:Name="ImportedMediaCollection_CV" SelectionMode="Single">
                 
                 <CollectionView.ItemsLayout>
                     <GridItemsLayout Orientation="Vertical" Span="3" HorizontalItemSpacing="4" VerticalItemSpacing="4" />
@@ -22,15 +22,13 @@
                     <DataTemplate>
 
                         <Grid HeightRequest="80" WidthRequest="120">
+                            <Grid.GestureRecognizers>
+                                <TapGestureRecognizer Tapped="ImportedMediaItem_Tapped"/>
+                                <DragGestureRecognizer CanDrag="True" DragStarting="ImportedMediaItem_DragStarting"/>
+                            </Grid.GestureRecognizers>
+
                             <Image Source="{Binding Thumbnail}" Aspect="AspectFill" />
                             <BoxView Color="#66000000" />
-
-                            <Border HorizontalOptions="End" VerticalOptions="Start" Margin="4" Padding="6,2" BackgroundColor="#99000000" StrokeThickness="0">
-                                <Border.GestureRecognizers>
-                                    <DragGestureRecognizer CanDrag="True" DragStarting="OnItemDragStarting"/>
-                                </Border.GestureRecognizers>
-                                <Label Text="⋮⋮" TextColor="White" FontSize="12" InputTransparent="True" />
-                            </Border>
 
                             <VerticalStackLayout Padding="4" VerticalOptions="End">
                                 <Label Text="{Binding Duration, StringFormat='{0:hh\\:mm\\:ss}'}" TextColor="White" />
