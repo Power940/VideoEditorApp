@@ -127,8 +127,8 @@ namespace VideoEditorApp
                 {
                     if (track.TimelineClips.Remove(selected))
                     {
-                        selected = null;
                         UpdateClipDisplay();
+                        selected = null;
                         break;
                     }
                 }
