@@ -33,6 +33,11 @@ namespace VideoEditorApp
 
             ImportedMediaCollection_CV.ItemsSource = ImportedMedia;
 
+            DragGestureRecognizer dragGesture = new();
+            TapGestureRecognizer tapGesture = new();
+            tapGesture.Tapped += TimelineClip_Tapped;
+            dragGesture.DragStarting += TimelineClip_DragStarting;
+
             for (int i = 0; i < ticks.Length; i++)
             {
                 ticks[i] = new BoxView
@@ -43,11 +48,6 @@ namespace VideoEditorApp
                 AbsoluteLayout.SetLayoutBounds(ticks[i], new RectF(0, 0, 2, 5));
                 Timeline_AL.Add(ticks[i]);
             }
-            DragGestureRecognizer dragGesture = new();
-            TapGestureRecognizer tapGesture = new();
-
-            tapGesture.Tapped += TimelineClip_Tapped;
-            dragGesture.DragStarting += TimelineClip_DragStarting;
 
             for (int i = 0; i < clips.Length; i++)
             {
