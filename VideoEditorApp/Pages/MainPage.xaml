@@ -5,10 +5,14 @@
              x:Class="VideoEditorApp.MainPage">
 
     <Grid RowDefinitions="50, 2*, *" ColumnDefinitions="2*, 5*, 2*">
-        
+        <Grid.GestureRecognizers>
+            <DropGestureRecognizer AllowDrop="True" Drop="OnPageDrop" />
+        </Grid.GestureRecognizers>
+
+
         <Border Grid.Row="1" Stroke="Black">
 
-            <CollectionView x:Name="ImportedMediaCollection_CV" SelectionMode="Single" SelectionChanged="ImportedMediaCollection_CV_SelectionChanged">
+            <CollectionView x:Name="ImportedMediaCollection_CV" SelectionMode="Single">
                 
                 <CollectionView.ItemsLayout>
                     <GridItemsLayout Orientation="Vertical" Span="3" HorizontalItemSpacing="4" VerticalItemSpacing="4" />
@@ -16,20 +20,23 @@
 
                 <CollectionView.ItemTemplate>
                     <DataTemplate>
-                        
-                        <Grid HeightRequest="80" WidthRequest="120">
-                            
-                            <Image Source="{Binding Thumbnail}" Aspect="AspectFill" />
 
+                        <Grid HeightRequest="80" WidthRequest="120">
+                            <Grid.GestureRecognizers>
+                                <TapGestureRecognizer Tapped="ImportedMediaItem_Tapped"/>
+                                <DragGestureRecognizer CanDrag="True" DragStarting="ImportedMediaItem_DragStarting"/>
+                            </Grid.GestureRecognizers>
+
+                            <Image Source="{Binding Thumbnail}" Aspect="AspectFill" />
                             <BoxView Color="#66000000" />
 
                             <VerticalStackLayout Padding="4" VerticalOptions="End">
                                 <Label Text="{Binding Duration, StringFormat='{0:hh\\:mm\\:ss}'}" TextColor="White" />
                                 <Label Text="{Binding FileDisplayText}" LineBreakMode="TailTruncation" FontSize="12" TextColor="White" />
                             </VerticalStackLayout>
-                            
                         </Grid>
-                        
+
+
                     </DataTemplate>
                 </CollectionView.ItemTemplate>
                 
@@ -63,22 +70,28 @@
         <Border Grid.Row="2" Grid.ColumnSpan="3"
                 Stroke="Black">
             <AbsoluteLayout x:Name="Timeline_AL" SizeChanged="UpdateTimeScale" Margin="10">
-                <BoxView AbsoluteLayout.LayoutBounds="0.5, 0.15, 1, 0.12"
+                <BoxView x:Name="Track0_BV"
+                         AbsoluteLayout.LayoutBounds="0.5, 0.15, 1, 0.12"
                          AbsoluteLayout.LayoutFlags="PositionProportional, SizeProportional"
                          BackgroundColor="#44666666"/>
-                <BoxView AbsoluteLayout.LayoutBounds="0.5, 0.30, 1, 0.12"
+                <BoxView x:Name="Track1_BV"
+                         AbsoluteLayout.LayoutBounds="0.5, 0.30, 1, 0.12"
                          AbsoluteLayout.LayoutFlags="PositionProportional, SizeProportional"
                          BackgroundColor="#44666666"/>
-                <BoxView AbsoluteLayout.LayoutBounds="0.5, 0.45, 1, 0.12"
+                <BoxView x:Name="Track2_BV"
+                         AbsoluteLayout.LayoutBounds="0.5, 0.45, 1, 0.12"
                          AbsoluteLayout.LayoutFlags="PositionProportional, SizeProportional"
                          BackgroundColor="#44666666"/>
-                <BoxView AbsoluteLayout.LayoutBounds="0.5, 0.60, 1, 0.12"
+                <BoxView x:Name="Track3_BV"
+                         AbsoluteLayout.LayoutBounds="0.5, 0.60, 1, 0.12"
                          AbsoluteLayout.LayoutFlags="PositionProportional, SizeProportional"
                          BackgroundColor="#44666666"/>
-                <BoxView AbsoluteLayout.LayoutBounds="0.5, 0.75, 1, 0.12"
+                <BoxView x:Name="Track4_BV"
+                         AbsoluteLayout.LayoutBounds="0.5, 0.75, 1, 0.12"
                          AbsoluteLayout.LayoutFlags="PositionProportional, SizeProportional"
                          BackgroundColor="#44666666"/>
-                <BoxView AbsoluteLayout.LayoutBounds="0.5, 0.90, 1, 0.12"
+                <BoxView x:Name="Track5_BV"
+                         AbsoluteLayout.LayoutBounds="0.5, 0.90, 1, 0.12"
                          AbsoluteLayout.LayoutFlags="PositionProportional, SizeProportional"
                          BackgroundColor="#44666666"/>
             </AbsoluteLayout>

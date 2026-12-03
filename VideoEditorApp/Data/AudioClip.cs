@@ -1,11 +1,7 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Text;
-
-namespace VideoEditorApp.Data
+﻿namespace VideoEditorApp.Data
 {
-    internal class AudioClip : TimelineClip 
+    public class AudioClip : TimelineClip 
     { 
-        AudioClip(MediaFile mediaSource, string startPosition, string endPosition) : base(mediaSource, startPosition, endPosition) {}
+        public AudioClip(MediaFile mediaSource, TimeSpan startPosition, TimeSpan trimStart, TimeSpan trimDuration) : base(mediaSource, startPosition, trimStart, trimDuration) {}
     }
 }

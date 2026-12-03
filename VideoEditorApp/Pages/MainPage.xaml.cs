@@ -17,13 +17,14 @@ namespace VideoEditorApp
     public partial class MainPage : ContentPage
     {
         private ObservableCollection<ImportedMediaItemDisplay> ImportedMedia { get; set; } = [];
-        private TimelineTrack[] TimelineTracks { get; set; } = [ new(true), new(true), new(true), new(false), new(false), new(false) ];
+        private TimelineTrack[] TimelineTracks { get; set; } = [new(true), new(true), new(true), new(false), new(false), new(false)];
         private bool deleteImportsMode = false;
-        private bool ignoreSelectionChangedImportedMedia = false;
         private readonly IKeyboardMouseEvents localHook = Hook.AppEvents();
         private float TimelineScalePixelPerSecond { get; set; } = 10.0f;
         private readonly BoxView[] ticks = new BoxView[400];
         private readonly Border[] clips = new Border[150];
+        private TimeSpan trackStart = TimeSpan.Zero;
+        private TimeSpan trackEnd = TimeSpan.FromMinutes(2);
 
         public MainPage()
         {
@@ -35,8 +36,8 @@ namespace VideoEditorApp
             {
                 ticks[i] = new BoxView
                 {
-                    BackgroundColor = Color.FromArgb("#FF666666"),
-                    IsVisible = false
+                    IsVisible = false,
+                    BackgroundColor = Color.FromArgb("#FF666666")
                 };
                 AbsoluteLayout.SetLayoutBounds(ticks[i], new RectF(0, 0, 2, 5));
                 Timeline_AL.Add(ticks[i]);
@@ -47,13 +48,15 @@ namespace VideoEditorApp
                 clips[i] = new Border
                 {
                     IsVisible = false,
+                    Stroke = Colors.White,
+                    StrokeThickness = 1,
                     Content = new Image
                     {
                         Aspect = Aspect.AspectFill
-                    }
+                    },
+                    BackgroundColor = Color.FromArgb("#FF777777")
                 };
-                AbsoluteLayout.SetLayoutFlags(clips[i], Microsoft.Maui.Layouts.AbsoluteLayoutFlags.YProportional);
-                AbsoluteLayout.SetLayoutFlags(clips[i], Microsoft.Maui.Layouts.AbsoluteLayoutFlags.HeightProportional);
+                AbsoluteLayout.SetLayoutFlags(clips[i], Microsoft.Maui.Layouts.AbsoluteLayoutFlags.YProportional | Microsoft.Maui.Layouts.AbsoluteLayoutFlags.HeightProportional);
                 Timeline_AL.Add(clips[i]);
             }
 
@@ -146,22 +149,43 @@ namespace VideoEditorApp
         {
             foreach (string fileFolderPath in Directory.EnumerateDirectories(FileHelperMethods.GetProxyDirectory()))
             {
-                string? clipFile = Directory.EnumerateFiles(fileFolderPath, "clip.*").FirstOrDefault();
+                string? clipFile = Directory.EnumerateFiles(fileFolderPath, "clip.mp4").FirstOrDefault() ?? Directory.EnumerateFiles(fileFolderPath, "clip.wav").FirstOrDefault();
                 if (String.IsNullOrWhiteSpace(clipFile)) { continue; }
 
                 AddImportedMediaItemToView(clipFile, fileFolderPath);
             }
         }
 
-        private void ImportedMediaCollection_CV_SelectionChanged(object? sender, SelectionChangedEventArgs e)
+        private void ImportedMediaItem_Tapped(object sender, TappedEventArgs e)
         {
-            if (ignoreSelectionChangedImportedMedia) { return; }
-            ImportedMediaItemDisplay item = (ImportedMediaItemDisplay)ImportedMediaCollection_CV.SelectedItem;
-            try
+            ImportedMediaItemDisplay item = (ImportedMediaItemDisplay)((View)sender).BindingContext;
+
+            if (ImportedMediaCollection_CV.SelectionMode == SelectionMode.Single)
             {
-                MediaPreview_ME.Source = Path.Combine(item.FolderPath, $"clip.mp4");
+                try
+                {
+                    if (File.Exists(Path.Combine(item.FolderPath, $"clip.mp4")))
+                    {
+                        MediaPreview_ME.Source = Path.Combine(item.FolderPath, $"clip.mp4");
+                    }
+                    else if (File.Exists(Path.Combine(item.FolderPath, $"clip.wav")))
+                    {
+                        MediaPreview_ME.Source = Path.Combine(item.FolderPath, $"clip.wav");
+                    }
+                }
+                catch (Exception) { return; }
             }
-            catch (Exception) { return; }
+            else if (ImportedMediaCollection_CV.SelectionMode == SelectionMode.Multiple)
+            {
+                if (ImportedMediaCollection_CV.SelectedItems.Contains(item))
+                {
+                    ImportedMediaCollection_CV.SelectedItems.Remove(item);
+                }
+                else
+                {
+                    ImportedMediaCollection_CV.SelectedItems.Add(item);
+                }
+            }
         }
         #endregion
 
@@ -171,23 +195,24 @@ namespace VideoEditorApp
             FileResult? file = await FileHelperMethods.PickSingleFileAsync();
             if (file == null) { return; }
 
-            string folderPath = Path.Combine(FileHelperMethods.GetProxyDirectory(), Path.GetFileNameWithoutExtension(file.FileName));
+            string? folderPathVideo = Path.Combine(FileHelperMethods.GetProxyDirectory(), Path.GetFileNameWithoutExtension(file.FileName) + "_Video");
+            string? folderPathAudio = Path.Combine(FileHelperMethods.GetProxyDirectory(), Path.GetFileNameWithoutExtension(file.FileName) + "_Audio");
 
-            if (Directory.Exists(folderPath))
-            {
-                folderPath += "(1)";
-                int i = 2;
-                while (Directory.Exists(folderPath))
-                {
-                    folderPath = $"{folderPath[..^2]}{i++})";
-                }
-            }
+            if (FileHelperMethods.GetRawVideoAudioData(file.FullPath).VideoStreams.Count == 0) { folderPathVideo = null; }
+            if (FileHelperMethods.GetRawVideoAudioData(file.FullPath).AudioStreams.Count == 0) { folderPathAudio = null; }
+            if (Directory.Exists(folderPathVideo)) { Directory.Delete(folderPathVideo, true); }
+            if (Directory.Exists(folderPathAudio)) { Directory.Delete(folderPathAudio, true); }
+            if (folderPathVideo is not null) { Directory.CreateDirectory(folderPathVideo); }
+            if (folderPathAudio is not null) { Directory.CreateDirectory(folderPathAudio); }
 
-            Directory.CreateDirectory(folderPath);
+            await FileHelperMethods.Create720pSplitVideoAudioAsync(
+                file.FullPath,
+                folderPathVideo is null ? null : Path.Combine(folderPathVideo, "clip.mp4"),
+                folderPathAudio is null ? null : Path.Combine(folderPathAudio, "clip.wav")
+                );
 
-            File.Copy(file.FullPath, Path.Combine(folderPath, $"clip{Path.GetExtension(file.FileName)}"));
-
-            AddImportedMediaItemToView(Path.Combine(folderPath, $"clip{Path.GetExtension(file.FileName)}"), folderPath);
+            if (folderPathVideo is not null) { AddImportedMediaItemToView(Path.Combine(folderPathVideo, $"clip.mp4"), folderPathVideo); }
+            if (folderPathAudio is not null) { AddImportedMediaItemToView(Path.Combine(folderPathAudio, $"clip.wav"), folderPathAudio); }
         }
 
         private async void ImportMulti_BTN_Clicked(object? sender, EventArgs e)
@@ -197,23 +222,24 @@ namespace VideoEditorApp
 
             foreach(FileResult file in files)
             {
-                string folderPath = Path.Combine(FileHelperMethods.GetProxyDirectory(), Path.GetFileNameWithoutExtension(file.FileName));
+                string? folderPathVideo = Path.Combine(FileHelperMethods.GetProxyDirectory(), Path.GetFileNameWithoutExtension(file.FileName) + "_Video");
+                string? folderPathAudio = Path.Combine(FileHelperMethods.GetProxyDirectory(), Path.GetFileNameWithoutExtension(file.FileName) + "_Audio");
 
-                if (Directory.Exists(folderPath))
-                {
-                    folderPath += "(1)";
-                    int i = 2;
-                    while (Directory.Exists(folderPath))
-                    {
-                        folderPath = $"{folderPath[..^2]}{i++})";
-                    }
-                }
+                if (FileHelperMethods.GetRawVideoAudioData(file.FullPath).VideoStreams.Count == 0) { folderPathVideo = null; }
+                if (FileHelperMethods.GetRawVideoAudioData(file.FullPath).AudioStreams.Count == 0) { folderPathAudio = null; }
+                if (Directory.Exists(folderPathVideo)) { Directory.Delete(folderPathVideo, true); }
+                if (Directory.Exists(folderPathAudio)) { Directory.Delete(folderPathAudio, true); }
+                if (folderPathVideo is not null) { Directory.CreateDirectory(folderPathVideo); }
+                if (folderPathAudio is not null) { Directory.CreateDirectory(folderPathAudio); }
 
-                Directory.CreateDirectory(folderPath);
+                await FileHelperMethods.Create720pSplitVideoAudioAsync(
+                    file.FullPath,
+                    folderPathVideo is null ? null : Path.Combine(folderPathVideo, "clip.mp4"),
+                    folderPathAudio is null ? null : Path.Combine(folderPathAudio, "clip.wav")
+                    );
 
-                File.Copy(file.FullPath, Path.Combine(folderPath, $"clip{Path.GetExtension(file.FileName)}"));
-
-                AddImportedMediaItemToView(Path.Combine(folderPath, $"clip{Path.GetExtension(file.FileName)}"), folderPath);
+                if (folderPathVideo is not null) { AddImportedMediaItemToView(Path.Combine(folderPathVideo, $"clip.mp4"), folderPathVideo); }
+                if (folderPathAudio is not null) { AddImportedMediaItemToView(Path.Combine(folderPathAudio, $"clip.wav"), folderPathAudio); }
             }
         }
 
@@ -223,7 +249,6 @@ namespace VideoEditorApp
 
             if (deleteImportsMode)
             {
-                ignoreSelectionChangedImportedMedia = true;
                 ImportedMediaCollection_CV.SelectedItem = null;
                 ImportedMediaCollection_CV.SelectedItems = null;
                 ImportedMediaCollection_CV.SelectionMode = SelectionMode.Multiple;
@@ -231,6 +256,17 @@ namespace VideoEditorApp
             else
             {
                 List<ImportedMediaItemDisplay> tempList = [.. ImportedMediaCollection_CV.SelectedItems.Cast<ImportedMediaItemDisplay>()];
+
+                if (MediaPreview_ME.Source is not null)
+                {
+                    string? temp = MediaPreview_ME.Source.ToString()[6..];
+                    if (temp is not null && tempList.Any(i => temp == Path.Combine(i.FolderPath, $"clip.mp4") || temp == Path.Combine(i.FolderPath, $"clip.wav")))
+                    {
+                        MediaPreview_ME.Source = null;
+                        MediaPreview_ME.Stop();
+                    }
+                }
+
                 foreach (ImportedMediaItemDisplay item in tempList)
                 {
                     try
@@ -246,7 +282,6 @@ namespace VideoEditorApp
 
                 ImportedMediaCollection_CV.SelectedItem = null;
                 ImportedMediaCollection_CV.SelectedItems = null;
-                ignoreSelectionChangedImportedMedia = false;
                 ImportedMediaCollection_CV.SelectionMode = SelectionMode.Single;
             }
         }
@@ -337,6 +372,151 @@ namespace VideoEditorApp
             for (int i = needed; i < ticks.Length; i++)
             {
                 ticks[i].IsVisible = false;
+            }
+
+            UpdateClipDisplay();
+        }
+
+        public void UpdateClipDisplay()
+        {
+            Rect track0Bounds = MAUIElementHelper.GetBoundsRelativeToPage(Track0_BV);
+            (double, double) range = (track0Bounds.X, track0Bounds.Width);
+
+            double trackHeight = 0.15;
+            int clipsDisplayed = 0;
+            foreach (TimelineTrack track in TimelineTracks)
+            {
+                foreach (TimelineClip clip in track.TimelineClips)
+                {
+                    var currentClip = clips[clipsDisplayed++];
+                    currentClip.IsVisible = true;
+
+                    double startX = GeneralHelper.MapFromTimeSpan(clip.StartPosition, trackStart, trackEnd, range.Item1, range.Item2);
+                    double endX = GeneralHelper.MapFromTimeSpan(clip.EndPosition, trackStart, trackEnd, range.Item1, range.Item2);
+
+                    AbsoluteLayout.SetLayoutBounds( currentClip, new Rect(startX, trackHeight, endX - startX, 0.12));
+                }
+                trackHeight += 0.15;
+            }
+
+            for (int i = clipsDisplayed; i < clips.Length; i++)
+            {
+                clips[i].IsVisible = false;
+            }
+        }
+
+        private void ImportedMediaItem_DragStarting(object sender, DragStartingEventArgs e)
+        {
+            if (sender is View view && view.GestureRecognizers.FirstOrDefault(r => r is DragGestureRecognizer) is DragGestureRecognizer recognizer && recognizer.Parent is VisualElement)
+            {
+                e.Data.Properties.Add("DraggedItem", view.BindingContext);
+            }
+        }
+
+        private void OnPageDrop(object? sender, DropEventArgs e)
+        {
+            Point? cursorPosition = e.GetPosition(this);
+
+            if (cursorPosition.HasValue && e.Data.Properties.TryGetValue("DraggedItem", out var item))
+            {
+                HandleDroppedObject(item, cursorPosition.Value);
+            }
+        }
+
+        private void HandleDroppedObject(object item, Point cursorPos)
+        {
+            Rect track0Bounds = MAUIElementHelper.GetBoundsRelativeToPage(Track0_BV);
+            (double, double) range = (track0Bounds.X, track0Bounds.Width);
+
+            if (track0Bounds.Contains(cursorPos))
+            {
+                if (item is ImportedMediaItemDisplay mediaItem && File.Exists(Path.Combine(mediaItem.FolderPath, "clip.mp4")))
+                {
+                    TimeSpan fullDuration = FileHelperMethods.GetDuration(Path.Combine(mediaItem.FolderPath, "clip.mp4"));
+                    TimelineTracks[0].TimelineClips.Add(new VideoClip(
+                        new("clip", mediaItem.FolderPath, "mp4", fullDuration),
+                        GeneralHelper.MapToTimeSpan(cursorPos.X, range.Item1, range.Item2, trackStart, trackEnd),
+                        TimeSpan.Zero,
+                        fullDuration
+                        ));
+
+                    UpdateClipDisplay();
+                }
+            }
+            else if (MAUIElementHelper.GetBoundsRelativeToPage(Track1_BV).Contains(cursorPos))
+            {
+                if (item is ImportedMediaItemDisplay mediaItem && File.Exists(Path.Combine(mediaItem.FolderPath, "clip.mp4")))
+                {
+                    TimeSpan fullDuration = FileHelperMethods.GetDuration(Path.Combine(mediaItem.FolderPath, "clip.mp4"));
+                    TimelineTracks[1].TimelineClips.Add(new VideoClip(
+                        new("clip", mediaItem.FolderPath, "mp4", fullDuration),
+                        GeneralHelper.MapToTimeSpan(cursorPos.X, range.Item1, range.Item2, trackStart, trackEnd),
+                        TimeSpan.Zero,
+                        fullDuration
+                        ));
+
+                    UpdateClipDisplay();
+                }
+            }
+            else if (MAUIElementHelper.GetBoundsRelativeToPage(Track2_BV).Contains(cursorPos))
+            {
+                if (item is ImportedMediaItemDisplay mediaItem && File.Exists(Path.Combine(mediaItem.FolderPath, "clip.mp4")))
+                {
+                    TimeSpan fullDuration = FileHelperMethods.GetDuration(Path.Combine(mediaItem.FolderPath, "clip.mp4"));
+                    TimelineTracks[2].TimelineClips.Add(new VideoClip(
+                        new("clip", mediaItem.FolderPath, "mp4", fullDuration),
+                        GeneralHelper.MapToTimeSpan(cursorPos.X, range.Item1, range.Item2, trackStart, trackEnd),
+                        TimeSpan.Zero,
+                        fullDuration
+                        ));
+
+                    UpdateClipDisplay();
+                }
+            }
+            else if (MAUIElementHelper.GetBoundsRelativeToPage(Track3_BV).Contains(cursorPos))
+            {
+                if (item is ImportedMediaItemDisplay mediaItem && File.Exists(Path.Combine(mediaItem.FolderPath, "clip.wav")))
+                {
+                    TimeSpan fullDuration = FileHelperMethods.GetDuration(Path.Combine(mediaItem.FolderPath, "clip.wav"));
+                    TimelineTracks[3].TimelineClips.Add(new AudioClip(
+                        new("clip", mediaItem.FolderPath, "wav", fullDuration),
+                        GeneralHelper.MapToTimeSpan(cursorPos.X, range.Item1, range.Item2, trackStart, trackEnd),
+                        TimeSpan.Zero,
+                        fullDuration
+                        ));
+
+                    UpdateClipDisplay();
+                }
+            }
+            else if (MAUIElementHelper.GetBoundsRelativeToPage(Track4_BV).Contains(cursorPos))
+            {
+                if (item is ImportedMediaItemDisplay mediaItem && File.Exists(Path.Combine(mediaItem.FolderPath, "clip.wav")))
+                {
+                    TimeSpan fullDuration = FileHelperMethods.GetDuration(Path.Combine(mediaItem.FolderPath, "clip.wav"));
+                    TimelineTracks[4].TimelineClips.Add(new AudioClip(
+                        new("clip", mediaItem.FolderPath, "wav", fullDuration),
+                        GeneralHelper.MapToTimeSpan(cursorPos.X, range.Item1, range.Item2, trackStart, trackEnd),
+                        TimeSpan.Zero,
+                        fullDuration
+                        ));
+
+                    UpdateClipDisplay();
+                }
+            }
+            else if (MAUIElementHelper.GetBoundsRelativeToPage(Track5_BV).Contains(cursorPos))
+            {
+                if (item is ImportedMediaItemDisplay mediaItem && File.Exists(Path.Combine(mediaItem.FolderPath, "clip.wav")))
+                {
+                    TimeSpan fullDuration = FileHelperMethods.GetDuration(Path.Combine(mediaItem.FolderPath, "clip.wav"));
+                    TimelineTracks[5].TimelineClips.Add(new AudioClip(
+                        new("clip", mediaItem.FolderPath, "wav", fullDuration),
+                        GeneralHelper.MapToTimeSpan(cursorPos.X, range.Item1, range.Item2, trackStart, trackEnd),
+                        TimeSpan.Zero,
+                        fullDuration
+                        ));
+
+                    UpdateClipDisplay();
+                }
             }
         }
 
