@@ -20,7 +20,7 @@ namespace VideoEditorApp
         private bool deleteImportsMode = false;
         private readonly IKeyboardMouseEvents localHook = Hook.AppEvents();
         private float TimelineScalePixelPerSecond { get; set; } = 10.0f;
-        private readonly BoxView[] ticks = new BoxView[400];
+        private readonly BoxView[] ticks = new BoxView[1200];
         private readonly Border[] clips = new Border[150];
         private TimeSpan trackStart = TimeSpan.Zero;
         private TimeSpan trackEnd = TimeSpan.FromMinutes(2);
@@ -45,7 +45,7 @@ namespace VideoEditorApp
                     IsVisible = false,
                     BackgroundColor = Color.FromArgb("#FF666666")
                 };
-                AbsoluteLayout.SetLayoutBounds(ticks[i], new RectF(0, 0, 2, 5));
+                AbsoluteLayout.SetLayoutBounds(ticks[i], new RectF(0, 0, 2, (i % 60 == 0) ? 20 : (i % 10 == 0) ? 10 : 5));
                 Timeline_AL.Add(ticks[i]);
             }
 
@@ -72,7 +72,11 @@ namespace VideoEditorApp
             }
 
             UpdateImportedMediaView();
+        }
 
+        protected override void OnAppearing()
+        {
+            base.OnAppearing();
             SubscribeMouseKeyHook();
         }
 
@@ -80,6 +84,7 @@ namespace VideoEditorApp
         public void SubscribeMouseKeyHook()
         {
             localHook.MouseDownExt += HookMouseDownExt;
+            localHook.MouseWheel += HookMouseWheel;
             localHook.KeyPress += HookKeyPress;
             localHook.KeyDown += HookKeyDown;
         }
@@ -87,6 +92,7 @@ namespace VideoEditorApp
         public void UnsubscribeMouseKeyHook()
         {
             localHook.MouseDownExt -= HookMouseDownExt;
+            localHook.MouseWheel -= HookMouseWheel;
             localHook.KeyPress -= HookKeyPress;
             localHook.KeyDown -= HookKeyDown;
 
@@ -121,6 +127,14 @@ namespace VideoEditorApp
                 case 'r':
                     SpeedChange_BTN_Pressed(null, new());
                     break;
+
+                case '-':
+                    OnTimelineZoomRequested(-0.5f);
+                    break;
+
+                case '=':
+                    OnTimelineZoomRequested(0.5f);
+                    break;
             }
         }
 
@@ -146,6 +160,11 @@ namespace VideoEditorApp
 
             // uncommenting the following line will suppress the middle mouse button click
             // if (e.Buttons == MouseButtons.Middle) { e.Handled = true; }
+        }
+
+        private void HookMouseWheel(object sender, System.Windows.Forms.MouseEventArgs e)
+        {
+            OnTimelineZoomRequested(e.Delta);
         }
         #endregion
 
@@ -433,6 +452,13 @@ namespace VideoEditorApp
             {
                 clips[i].IsVisible = false;
             }
+        }
+
+        public void OnTimelineZoomRequested(float delta)
+        {
+            TimelineScalePixelPerSecond += delta;
+            if (TimelineScalePixelPerSecond < 1) TimelineScalePixelPerSecond = 1;
+            UpdateTimeScale(null, new());
         }
 
         private void ImportedMediaItem_DragStarting(object sender, DragStartingEventArgs e)
