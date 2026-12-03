@@ -25,6 +25,8 @@ namespace VideoEditorApp
         private readonly Border[] clips = new Border[150];
         private TimeSpan trackStart = TimeSpan.Zero;
         private TimeSpan trackEnd = TimeSpan.FromMinutes(2);
+        private TimelineClip? selected;
+
 
         public MainPage()
         {
@@ -43,6 +45,9 @@ namespace VideoEditorApp
                 Timeline_AL.Add(ticks[i]);
             }
 
+            TapGestureRecognizer tapGesture = new();
+            tapGesture.Tapped += TimelineClip_Tapped;
+
             for (int i = 0; i < clips.Length; i++)
             {
                 clips[i] = new Border
@@ -55,6 +60,8 @@ namespace VideoEditorApp
                         Aspect = Aspect.AspectFill
                     },
                     BackgroundColor = Color.FromArgb("#FF777777")
+                    ,
+                    GestureRecognizers = { tapGesture }
                 };
                 AbsoluteLayout.SetLayoutFlags(clips[i], Microsoft.Maui.Layouts.AbsoluteLayoutFlags.YProportional | Microsoft.Maui.Layouts.AbsoluteLayoutFlags.HeightProportional);
                 Timeline_AL.Add(clips[i]);
@@ -68,20 +75,22 @@ namespace VideoEditorApp
         #region MouseKeyHook
         public void SubscribeMouseKeyHook()
         {
-            localHook.MouseDownExt += GlobalHookMouseDownExt;
-            localHook.KeyPress += GlobalHookKeyPress;
+            localHook.MouseDownExt += HookMouseDownExt;
+            localHook.KeyPress += HookKeyPress;
+            localHook.KeyDown += HookKeyDown;
         }
 
         public void UnsubscribeMouseKeyHook()
         {
-            localHook.MouseDownExt -= GlobalHookMouseDownExt;
-            localHook.KeyPress -= GlobalHookKeyPress;
+            localHook.MouseDownExt -= HookMouseDownExt;
+            localHook.KeyPress -= HookKeyPress;
+            localHook.KeyDown -= HookKeyDown;
 
             //It is recommened to dispose it
             localHook.Dispose();
         }
 
-        private void GlobalHookKeyPress(object? sender, System.Windows.Forms.KeyPressEventArgs e)
+        private void HookKeyPress(object? sender, System.Windows.Forms.KeyPressEventArgs e)
         {
             switch (e.KeyChar)
             {
@@ -111,7 +120,23 @@ namespace VideoEditorApp
             }
         }
 
-        private void GlobalHookMouseDownExt(object? sender, MouseEventExtArgs e)
+        private void HookKeyDown(object? sender, System.Windows.Forms.KeyEventArgs e)
+        {
+            if (e.KeyCode == System.Windows.Forms.Keys.Delete && selected is not null)
+            {
+                foreach (TimelineTrack track in TimelineTracks)
+                {
+                    if (track.TimelineClips.Remove(selected))
+                    {
+                        UpdateClipDisplay();
+                        selected = null;
+                        break;
+                    }
+                }
+            }
+        }
+
+        private void HookMouseDownExt(object? sender, MouseEventExtArgs e)
         {
             Console.WriteLine("MouseDown: \t{0}; \t System Timestamp: \t{1}", e.Button, e.Timestamp);
 
@@ -390,11 +415,12 @@ namespace VideoEditorApp
                 {
                     var currentClip = clips[clipsDisplayed++];
                     currentClip.IsVisible = true;
+                    currentClip.BindingContext = clip;
 
                     double startX = GeneralHelper.MapFromTimeSpan(clip.StartPosition, trackStart, trackEnd, range.Item1, range.Item2);
                     double endX = GeneralHelper.MapFromTimeSpan(clip.EndPosition, trackStart, trackEnd, range.Item1, range.Item2);
 
-                    AbsoluteLayout.SetLayoutBounds( currentClip, new Rect(startX, trackHeight, endX - startX, 0.12));
+                    AbsoluteLayout.SetLayoutBounds(currentClip, new Rect(startX, trackHeight, endX - startX, 0.12));
                 }
                 trackHeight += 0.15;
             }
@@ -517,6 +543,14 @@ namespace VideoEditorApp
 
                     UpdateClipDisplay();
                 }
+            }
+        }
+
+        private void TimelineClip_Tapped(object sender, TappedEventArgs e)
+        {
+            if (sender is View view && view.BindingContext is TimelineClip clip)
+            {
+                selected = clip;
             }
         }
 
