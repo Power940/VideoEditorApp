@@ -9,7 +9,6 @@ using VideoEditorApp.Helper;
 // MAUI / built-in C#
 using CommunityToolkit.Maui.Core;
 using System.Collections.ObjectModel;
-using Microsoft.Maui.Controls.Shapes;
 
 
 namespace VideoEditorApp
@@ -21,7 +20,7 @@ namespace VideoEditorApp
         private bool deleteImportsMode = false;
         private readonly IKeyboardMouseEvents localHook = Hook.AppEvents();
         private float TimelineScalePixelPerSecond { get; set; } = 10.0f;
-        private readonly BoxView[] ticks = new BoxView[400];
+        private readonly BoxView[] ticks = new BoxView[1200];
         private readonly Border[] clips = new Border[150];
         private TimeSpan trackStart = TimeSpan.Zero;
         private TimeSpan trackEnd = TimeSpan.FromMinutes(2);
@@ -41,7 +40,7 @@ namespace VideoEditorApp
                     IsVisible = false,
                     BackgroundColor = Color.FromArgb("#FF666666")
                 };
-                AbsoluteLayout.SetLayoutBounds(ticks[i], new RectF(0, 0, 2, 5));
+                AbsoluteLayout.SetLayoutBounds(ticks[i], new RectF(0, 0, 2, (i % 60 == 0) ? 20 : (i % 10 == 0) ? 10 : 5));
                 Timeline_AL.Add(ticks[i]);
             }
 
@@ -68,7 +67,11 @@ namespace VideoEditorApp
             }
 
             UpdateImportedMediaView();
+        }
 
+        protected override void OnAppearing()
+        {
+            base.OnAppearing();
             SubscribeMouseKeyHook();
         }
 
@@ -76,6 +79,7 @@ namespace VideoEditorApp
         public void SubscribeMouseKeyHook()
         {
             localHook.MouseDownExt += HookMouseDownExt;
+            localHook.MouseWheel += HookMouseWheel;
             localHook.KeyPress += HookKeyPress;
             localHook.KeyDown += HookKeyDown;
         }
@@ -83,6 +87,7 @@ namespace VideoEditorApp
         public void UnsubscribeMouseKeyHook()
         {
             localHook.MouseDownExt -= HookMouseDownExt;
+            localHook.MouseWheel -= HookMouseWheel;
             localHook.KeyPress -= HookKeyPress;
             localHook.KeyDown -= HookKeyDown;
 
@@ -117,6 +122,14 @@ namespace VideoEditorApp
                 case 'r':
                     SpeedChange_BTN_Pressed(null, new());
                     break;
+
+                case '-':
+                    OnTimelineZoomRequested(-0.5f);
+                    break;
+
+                case '=':
+                    OnTimelineZoomRequested(0.5f);
+                    break;
             }
         }
 
@@ -142,6 +155,11 @@ namespace VideoEditorApp
 
             // uncommenting the following line will suppress the middle mouse button click
             // if (e.Buttons == MouseButtons.Middle) { e.Handled = true; }
+        }
+
+        private void HookMouseWheel(object sender, System.Windows.Forms.MouseEventArgs e)
+        {
+            OnTimelineZoomRequested(e.Delta);
         }
         #endregion
 
@@ -431,6 +449,13 @@ namespace VideoEditorApp
             }
         }
 
+        public void OnTimelineZoomRequested(float delta)
+        {
+            TimelineScalePixelPerSecond += delta;
+            if (TimelineScalePixelPerSecond < 1) TimelineScalePixelPerSecond = 1;
+            UpdateTimeScale(null, new());
+        }
+
         private void ImportedMediaItem_DragStarting(object sender, DragStartingEventArgs e)
         {
             if (sender is View view && view.GestureRecognizers.FirstOrDefault(r => r is DragGestureRecognizer) is DragGestureRecognizer recognizer && recognizer.Parent is VisualElement)
@@ -551,26 +576,6 @@ namespace VideoEditorApp
             if (sender is View view && view.BindingContext is TimelineClip clip)
             {
                 selected = clip;
-            }
-        }
-
-        public void UpdateClipDisplay()
-        {
-            float trackHeight = 15.0f;
-            int clipsDisplayed = 0;
-            foreach (var track in TimelineTracks)
-            {
-                foreach (var clip in track.TimelineClips)
-                {
-                    var currentClip = clips[clipsDisplayed++];
-                    AbsoluteLayout.SetLayoutBounds(currentClip, new RectF(0, 0, 2, 5));
-                }
-                trackHeight += 15.0f;
-            }
-
-            for (int i = clipsDisplayed; i < clips.Count(); i++)
-            {
-                clips[i].IsVisible = false;
             }
         }
         #endregion
