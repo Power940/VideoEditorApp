@@ -43,9 +43,11 @@ namespace VideoEditorApp
                 AbsoluteLayout.SetLayoutBounds(ticks[i], new RectF(0, 0, 2, 5));
                 Timeline_AL.Add(ticks[i]);
             }
-
+            DragGestureRecognizer dragGesture = new();
             TapGestureRecognizer tapGesture = new();
+
             tapGesture.Tapped += TimelineClip_Tapped;
+            dragGesture.DragStarting += TimelineClip_DragStarting;
 
             for (int i = 0; i < clips.Length; i++)
             {
@@ -54,13 +56,16 @@ namespace VideoEditorApp
                     IsVisible = false,
                     Stroke = Colors.White,
                     StrokeThickness = 1,
+                    BackgroundColor = Color.FromArgb("#FF777777"),
                     Content = new Image
                     {
                         Aspect = Aspect.AspectFill
                     },
-                    BackgroundColor = Color.FromArgb("#FF777777")
-                    ,
-                    GestureRecognizers = { tapGesture }
+                    GestureRecognizers =
+                    {
+                        tapGesture,
+                        dragGesture
+                    }
                 };
                 AbsoluteLayout.SetLayoutFlags(clips[i], Microsoft.Maui.Layouts.AbsoluteLayoutFlags.YProportional | Microsoft.Maui.Layouts.AbsoluteLayoutFlags.HeightProportional);
                 Timeline_AL.Add(clips[i]);
@@ -434,7 +439,15 @@ namespace VideoEditorApp
         {
             if (sender is View view && view.GestureRecognizers.FirstOrDefault(r => r is DragGestureRecognizer) is DragGestureRecognizer recognizer && recognizer.Parent is VisualElement)
             {
-                e.Data.Properties.Add("DraggedItem", view.BindingContext);
+                e.Data.Properties.Add("DraggedItemImportedMedia", view.BindingContext);
+            }
+        }
+
+        private void TimelineClip_DragStarting(object sender, DragStartingEventArgs e)
+        {
+            if (sender is View view && view.GestureRecognizers.FirstOrDefault(r => r is DragGestureRecognizer) is DragGestureRecognizer recognizer && recognizer.Parent is VisualElement)
+            {
+                e.Data.Properties.Add("DraggedItemTimelineClip", view.BindingContext);
             }
         }
 
@@ -442,9 +455,14 @@ namespace VideoEditorApp
         {
             Point? cursorPosition = e.GetPosition(this);
 
-            if (cursorPosition.HasValue && e.Data.Properties.TryGetValue("DraggedItem", out var item))
+            if (cursorPosition.HasValue && e.Data.Properties.TryGetValue("DraggedItemImportedMedia", out var ImportedMediaItem))
             {
-                HandleDroppedObject(item, cursorPosition.Value);
+                HandleDroppedObject(ImportedMediaItem, cursorPosition.Value);
+            }
+
+            if (cursorPosition.HasValue && e.Data.Properties.TryGetValue("DraggedItemTimelineClip", out var TimelineClipItem))
+            {
+                HandleClipDropped(TimelineClipItem, cursorPosition.Value);
             }
         }
 
@@ -540,6 +558,102 @@ namespace VideoEditorApp
                         fullDuration
                         ));
 
+                    UpdateClipDisplay();
+                }
+            }
+        }
+
+        private void HandleClipDropped(object item, Point cursorPos)
+        {
+            if (item is not TimelineClip clip)
+            {
+                return;
+            }
+
+            Rect track0Bounds = MAUIElementHelper.GetBoundsRelativeToPage(Track0_BV);
+            (double, double) range = (track0Bounds.X, track0Bounds.Width);
+
+            if (clip is VideoClip videoClip)
+            {
+                if (track0Bounds.Contains(cursorPos))
+                {
+                    foreach (TimelineTrack track in TimelineTracks)
+                    {
+                        track.TimelineClips.Remove(videoClip);
+                    }
+
+                    clip.StartPosition = GeneralHelper.MapToTimeSpan(cursorPos.X, range.Item1, range.Item2, trackStart, trackEnd);
+                    clip.EndPosition = clip.StartPosition + clip.TrimDuration;
+
+                    TimelineTracks[0].TimelineClips.Add(clip);
+                    UpdateClipDisplay();
+                }
+                else if (MAUIElementHelper.GetBoundsRelativeToPage(Track1_BV).Contains(cursorPos))
+                {
+                    foreach (TimelineTrack track in TimelineTracks)
+                    {
+                        track.TimelineClips.Remove(videoClip);
+                    }
+
+                    clip.StartPosition = GeneralHelper.MapToTimeSpan(cursorPos.X, range.Item1, range.Item2, trackStart, trackEnd);
+                    clip.EndPosition = clip.StartPosition + clip.TrimDuration;
+
+                    TimelineTracks[1].TimelineClips.Add(clip);
+                    UpdateClipDisplay();
+                }
+                else if (MAUIElementHelper.GetBoundsRelativeToPage(Track2_BV).Contains(cursorPos))
+                {
+                    foreach (TimelineTrack track in TimelineTracks)
+                    {
+                        track.TimelineClips.Remove(videoClip);
+                    }
+
+                    clip.StartPosition = GeneralHelper.MapToTimeSpan(cursorPos.X, range.Item1, range.Item2, trackStart, trackEnd);
+                    clip.EndPosition = clip.StartPosition + clip.TrimDuration;
+
+                    TimelineTracks[2].TimelineClips.Add(clip);
+                    UpdateClipDisplay();
+                }
+            }
+            else if (clip is AudioClip audioClip)
+            {
+                if (MAUIElementHelper.GetBoundsRelativeToPage(Track3_BV).Contains(cursorPos))
+                {
+                    foreach (TimelineTrack track in TimelineTracks)
+                    {
+                        track.TimelineClips.Remove(audioClip);
+                    }
+
+                    clip.StartPosition = GeneralHelper.MapToTimeSpan(cursorPos.X, range.Item1, range.Item2, trackStart, trackEnd);
+                    clip.EndPosition = clip.StartPosition + clip.TrimDuration;
+
+                    TimelineTracks[3].TimelineClips.Add(clip);
+                    UpdateClipDisplay();
+                }
+                else if (MAUIElementHelper.GetBoundsRelativeToPage(Track4_BV).Contains(cursorPos))
+                {
+                    foreach (TimelineTrack track in TimelineTracks)
+                    {
+                        track.TimelineClips.Remove(audioClip);
+                    }
+
+                    clip.StartPosition = GeneralHelper.MapToTimeSpan(cursorPos.X, range.Item1, range.Item2, trackStart, trackEnd);
+                    clip.EndPosition = clip.StartPosition + clip.TrimDuration;
+
+                    TimelineTracks[4].TimelineClips.Add(clip);
+                    UpdateClipDisplay();
+                }
+                else if (MAUIElementHelper.GetBoundsRelativeToPage(Track5_BV).Contains(cursorPos))
+                {
+                    foreach (TimelineTrack track in TimelineTracks)
+                    {
+                        track.TimelineClips.Remove(audioClip);
+                    }
+
+                    clip.StartPosition = GeneralHelper.MapToTimeSpan(cursorPos.X, range.Item1, range.Item2, trackStart, trackEnd);
+                    clip.EndPosition = clip.StartPosition + clip.TrimDuration;
+
+                    TimelineTracks[5].TimelineClips.Add(clip);
                     UpdateClipDisplay();
                 }
             }
