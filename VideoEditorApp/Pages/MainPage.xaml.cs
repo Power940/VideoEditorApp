@@ -22,7 +22,7 @@ namespace VideoEditorApp
 
         private readonly ObservableCollection<ImportedMediaItemDisplay> ImportedMedia = [];
         private readonly TimelineTrack[] TimelineTracks = [new(true), new(true), new(true), new(false), new(false), new(false)];
-        private readonly HashSet<System.Windows.Forms.Keys> HeldKeys = [];
+        private readonly HashSet<WinKeys> HeldKeys = [];
         private readonly BoxView[] ticks = new BoxView[800];
         private readonly Border[] clips = new Border[150];
         private TimelineClip? selected;
