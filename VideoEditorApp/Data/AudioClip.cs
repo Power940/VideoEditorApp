@@ -1,7 +1,7 @@
 ﻿namespace VideoEditorApp.Data
 {
-    public class AudioClip : TimelineClip 
-    { 
-        public AudioClip(MediaFile mediaSource, TimeSpan startPosition, TimeSpan trimStart, TimeSpan trimDuration) : base(mediaSource, startPosition, trimStart, trimDuration) {}
+    public class AudioClip(MediaFile mediaSource, TimeSpan startPosition, TimeSpan trimStart, TimeSpan trimDuration) : TimelineClip(mediaSource, startPosition, trimStart, trimDuration) 
+    {
+        public float Volume { get; set => field = Math.Clamp(value, 0.0f, 1.0f); } = 1.0f;
     }
 }
