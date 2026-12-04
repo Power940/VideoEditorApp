@@ -11,6 +11,7 @@ using CommunityToolkit.Maui.Core;
 using System.Collections.ObjectModel;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Input;
+using WinKeys = System.Windows.Forms.Keys;
 
 
 namespace VideoEditorApp
@@ -21,7 +22,7 @@ namespace VideoEditorApp
 
         private readonly ObservableCollection<ImportedMediaItemDisplay> ImportedMedia = [];
         private readonly TimelineTrack[] TimelineTracks = [new(true), new(true), new(true), new(false), new(false), new(false)];
-        private readonly HashSet<System.Windows.Forms.Keys> HeldKeys = [];
+        private readonly HashSet<WinKeys> HeldKeys = [];
         private readonly BoxView[] ticks = new BoxView[800];
         private readonly Border[] clips = new Border[150];
         private TimelineClip? selected;
@@ -99,43 +100,43 @@ namespace VideoEditorApp
             localHook.Dispose();
         }
 
-        private void OnKeyPress(System.Windows.Forms.Keys key)
+        private void OnKeyPress(WinKeys key)
         {
             switch (key)
             {
-                case System.Windows.Forms.Keys.Space:
+                case WinKeys.Space:
                     PlayPause_BTN_Pressed(null, EventArgs.Empty);
                     break;
 
-                case System.Windows.Forms.Keys.H:
+                case WinKeys.H:
                     ToStart_BTN_Pressed(null, EventArgs.Empty);
                     break;
 
-                case System.Windows.Forms.Keys.Left:
+                case WinKeys.Left:
                     Back10_BTN_Pressed(null, EventArgs.Empty);
                     break;
 
-                case System.Windows.Forms.Keys.Right:
+                case WinKeys.Right:
                     Forward10_BTN_Pressed(null, EventArgs.Empty);
                     break;
 
-                case System.Windows.Forms.Keys.L:
+                case WinKeys.L:
                     ToEnd_BTN_Pressed(null, EventArgs.Empty);
                     break;
 
-                case System.Windows.Forms.Keys.R:
+                case WinKeys.R:
                     SpeedChange_BTN_Pressed(null, EventArgs.Empty);
                     break;
 
-                case System.Windows.Forms.Keys.OemMinus:
+                case WinKeys.OemMinus:
                     OnTimelineZoomRequested(-0.5f);
                     break;
 
-                case System.Windows.Forms.Keys.Oemplus:
+                case WinKeys.Oemplus:
                     OnTimelineZoomRequested(0.5f);
                     break;
 
-                case System.Windows.Forms.Keys.Delete:
+                case WinKeys.Delete:
                     if (selected is not null)
                     {
                         foreach (TimelineTrack track in TimelineTracks)
