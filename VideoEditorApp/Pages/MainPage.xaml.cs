@@ -145,6 +145,7 @@ namespace VideoEditorApp
                             {
                                 UpdateClipDisplay();
                                 selected = null;
+                                UpdateInspector();
                                 break;
                             }
                         }
@@ -435,6 +436,32 @@ namespace VideoEditorApp
                     _ => PlayPause_BTN.Text
                 };
             });
+        }
+        #endregion
+
+        #region Inspector
+        private void UpdateInspector()
+        {
+            if (selected == null)
+            {
+                Volume_VL_Inspector.IsVisible = false;
+                Crop_VL_Inspector.IsVisible = false;
+                return;
+            }
+
+            Inspector_VL.BindingContext = selected;
+
+            if (selected is VideoClip)
+            {
+                Volume_VL_Inspector.IsVisible = false;
+                Crop_VL_Inspector.IsVisible = true;
+            }
+            else
+            {
+                Volume_VL_Inspector.IsVisible = true;
+                Crop_VL_Inspector.IsVisible = false;
+                Volume_SL.Value = ((AudioClip)selected).Volume;
+            }
         }
         #endregion
 
@@ -735,6 +762,7 @@ namespace VideoEditorApp
             if (sender is View view && view.BindingContext is TimelineClip clip)
             {
                 selected = clip;
+                UpdateInspector();
             }
         }
         #endregion
