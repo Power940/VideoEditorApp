@@ -202,28 +202,27 @@ namespace VideoEditorApp
             OnTimelineZoomRequested(delta / 120.0f * 0.5f);
             e.Handled = true;
         }
-
         #endregion
 
         #region ImportedMediaHandler
         private void AddImportedMediaItemToView(string fullClipFilePath, string folderPath)
         {
-            if (FileHelperMethods.videoExtensions.Contains(Path.GetExtension(fullClipFilePath)))
+            if (FileHelper.videoExtensions.Contains(Path.GetExtension(fullClipFilePath)))
             {
                 ImportedMedia.Add(new()
                 {
                     Thumbnail = "video_placeholder.jpg",
-                    Duration = FileHelperMethods.GetDuration(fullClipFilePath),
+                    Duration = FFmpegHelper.GetDuration(fullClipFilePath),
                     FileDisplayText = new DirectoryInfo(folderPath).Name,
                     FolderPath = folderPath
                 });
             }
-            else if (FileHelperMethods.audioExtensions.Contains(Path.GetExtension(fullClipFilePath)))
+            else if (FileHelper.audioExtensions.Contains(Path.GetExtension(fullClipFilePath)))
             {
                 ImportedMedia.Add(new()
                 {
                     Thumbnail = "audio_placeholder.jpg",
-                    Duration = FileHelperMethods.GetDuration(fullClipFilePath),
+                    Duration = FFmpegHelper.GetDuration(fullClipFilePath),
                     FileDisplayText = new DirectoryInfo(folderPath).Name,
                     FolderPath = folderPath
                 });
@@ -232,7 +231,7 @@ namespace VideoEditorApp
 
         private void UpdateImportedMediaView()
         {
-            foreach (string fileFolderPath in Directory.EnumerateDirectories(FileHelperMethods.GetProxyDirectory()))
+            foreach (string fileFolderPath in Directory.EnumerateDirectories(FileHelper.GetProxyDirectory()))
             {
                 string? clipFile = Directory.EnumerateFiles(fileFolderPath, "clip.mp4").FirstOrDefault() ?? Directory.EnumerateFiles(fileFolderPath, "clip.wav").FirstOrDefault();
                 if (String.IsNullOrWhiteSpace(clipFile)) { continue; }
@@ -277,20 +276,20 @@ namespace VideoEditorApp
         #region TopRowButtons
         private async void Import_BTN_Clicked(object? sender, EventArgs e)
         {
-            FileResult? file = await FileHelperMethods.PickSingleFileAsync();
+            FileResult? file = await FileHelper.PickSingleFileAsync();
             if (file == null) { return; }
 
-            string? folderPathVideo = Path.Combine(FileHelperMethods.GetProxyDirectory(), Path.GetFileNameWithoutExtension(file.FileName) + "_Video");
-            string? folderPathAudio = Path.Combine(FileHelperMethods.GetProxyDirectory(), Path.GetFileNameWithoutExtension(file.FileName) + "_Audio");
+            string? folderPathVideo = Path.Combine(FileHelper.GetProxyDirectory(), Path.GetFileNameWithoutExtension(file.FileName) + "_Video");
+            string? folderPathAudio = Path.Combine(FileHelper.GetProxyDirectory(), Path.GetFileNameWithoutExtension(file.FileName) + "_Audio");
 
-            if (FileHelperMethods.GetRawVideoAudioData(file.FullPath).VideoStreams.Count == 0) { folderPathVideo = null; }
-            if (FileHelperMethods.GetRawVideoAudioData(file.FullPath).AudioStreams.Count == 0) { folderPathAudio = null; }
+            if (FFmpegHelper.GetRawVideoAudioData(file.FullPath).VideoStreams.Count == 0) { folderPathVideo = null; }
+            if (FFmpegHelper.GetRawVideoAudioData(file.FullPath).AudioStreams.Count == 0) { folderPathAudio = null; }
             if (Directory.Exists(folderPathVideo)) { Directory.Delete(folderPathVideo, true); }
             if (Directory.Exists(folderPathAudio)) { Directory.Delete(folderPathAudio, true); }
             if (folderPathVideo is not null) { Directory.CreateDirectory(folderPathVideo); }
             if (folderPathAudio is not null) { Directory.CreateDirectory(folderPathAudio); }
 
-            await FileHelperMethods.Create720pSplitVideoAudioAsync(
+            await FFmpegHelper.Create720pSplitVideoAudioAsync(
                 file.FullPath,
                 folderPathVideo is null ? null : Path.Combine(folderPathVideo, "clip.mp4"),
                 folderPathAudio is null ? null : Path.Combine(folderPathAudio, "clip.wav")
@@ -302,22 +301,22 @@ namespace VideoEditorApp
 
         private async void ImportMulti_BTN_Clicked(object? sender, EventArgs e)
         {
-            List<FileResult>? files = await FileHelperMethods.PickMultipleFilesAsync();
+            List<FileResult>? files = await FileHelper.PickMultipleFilesAsync();
             if (files == null || files.Count == 0) { return; }
 
             foreach(FileResult file in files)
             {
-                string? folderPathVideo = Path.Combine(FileHelperMethods.GetProxyDirectory(), Path.GetFileNameWithoutExtension(file.FileName) + "_Video");
-                string? folderPathAudio = Path.Combine(FileHelperMethods.GetProxyDirectory(), Path.GetFileNameWithoutExtension(file.FileName) + "_Audio");
+                string? folderPathVideo = Path.Combine(FileHelper.GetProxyDirectory(), Path.GetFileNameWithoutExtension(file.FileName) + "_Video");
+                string? folderPathAudio = Path.Combine(FileHelper.GetProxyDirectory(), Path.GetFileNameWithoutExtension(file.FileName) + "_Audio");
 
-                if (FileHelperMethods.GetRawVideoAudioData(file.FullPath).VideoStreams.Count == 0) { folderPathVideo = null; }
-                if (FileHelperMethods.GetRawVideoAudioData(file.FullPath).AudioStreams.Count == 0) { folderPathAudio = null; }
+                if (FFmpegHelper.GetRawVideoAudioData(file.FullPath).VideoStreams.Count == 0) { folderPathVideo = null; }
+                if (FFmpegHelper.GetRawVideoAudioData(file.FullPath).AudioStreams.Count == 0) { folderPathAudio = null; }
                 if (Directory.Exists(folderPathVideo)) { Directory.Delete(folderPathVideo, true); }
                 if (Directory.Exists(folderPathAudio)) { Directory.Delete(folderPathAudio, true); }
                 if (folderPathVideo is not null) { Directory.CreateDirectory(folderPathVideo); }
                 if (folderPathAudio is not null) { Directory.CreateDirectory(folderPathAudio); }
 
-                await FileHelperMethods.Create720pSplitVideoAudioAsync(
+                await FFmpegHelper.Create720pSplitVideoAudioAsync(
                     file.FullPath,
                     folderPathVideo is null ? null : Path.Combine(folderPathVideo, "clip.mp4"),
                     folderPathAudio is null ? null : Path.Combine(folderPathAudio, "clip.wav")
@@ -546,7 +545,7 @@ namespace VideoEditorApp
             {
                 if (item is ImportedMediaItemDisplay mediaItem && File.Exists(Path.Combine(mediaItem.FolderPath, "clip.mp4")))
                 {
-                    TimeSpan fullDuration = FileHelperMethods.GetDuration(Path.Combine(mediaItem.FolderPath, "clip.mp4"));
+                    TimeSpan fullDuration = FFmpegHelper.GetDuration(Path.Combine(mediaItem.FolderPath, "clip.mp4"));
                     TimelineTracks[0].TimelineClips.Add(new VideoClip(
                         new("clip", mediaItem.FolderPath, "mp4", fullDuration),
                         GeneralHelper.MapToTimeSpan(cursorPos.X, range.Item1, range.Item2, trackStart, trackEnd),
@@ -561,7 +560,7 @@ namespace VideoEditorApp
             {
                 if (item is ImportedMediaItemDisplay mediaItem && File.Exists(Path.Combine(mediaItem.FolderPath, "clip.mp4")))
                 {
-                    TimeSpan fullDuration = FileHelperMethods.GetDuration(Path.Combine(mediaItem.FolderPath, "clip.mp4"));
+                    TimeSpan fullDuration = FFmpegHelper.GetDuration(Path.Combine(mediaItem.FolderPath, "clip.mp4"));
                     TimelineTracks[1].TimelineClips.Add(new VideoClip(
                         new("clip", mediaItem.FolderPath, "mp4", fullDuration),
                         GeneralHelper.MapToTimeSpan(cursorPos.X, range.Item1, range.Item2, trackStart, trackEnd),
@@ -576,7 +575,7 @@ namespace VideoEditorApp
             {
                 if (item is ImportedMediaItemDisplay mediaItem && File.Exists(Path.Combine(mediaItem.FolderPath, "clip.mp4")))
                 {
-                    TimeSpan fullDuration = FileHelperMethods.GetDuration(Path.Combine(mediaItem.FolderPath, "clip.mp4"));
+                    TimeSpan fullDuration = FFmpegHelper.GetDuration(Path.Combine(mediaItem.FolderPath, "clip.mp4"));
                     TimelineTracks[2].TimelineClips.Add(new VideoClip(
                         new("clip", mediaItem.FolderPath, "mp4", fullDuration),
                         GeneralHelper.MapToTimeSpan(cursorPos.X, range.Item1, range.Item2, trackStart, trackEnd),
@@ -591,7 +590,7 @@ namespace VideoEditorApp
             {
                 if (item is ImportedMediaItemDisplay mediaItem && File.Exists(Path.Combine(mediaItem.FolderPath, "clip.wav")))
                 {
-                    TimeSpan fullDuration = FileHelperMethods.GetDuration(Path.Combine(mediaItem.FolderPath, "clip.wav"));
+                    TimeSpan fullDuration = FFmpegHelper.GetDuration(Path.Combine(mediaItem.FolderPath, "clip.wav"));
                     TimelineTracks[3].TimelineClips.Add(new AudioClip(
                         new("clip", mediaItem.FolderPath, "wav", fullDuration),
                         GeneralHelper.MapToTimeSpan(cursorPos.X, range.Item1, range.Item2, trackStart, trackEnd),
@@ -606,7 +605,7 @@ namespace VideoEditorApp
             {
                 if (item is ImportedMediaItemDisplay mediaItem && File.Exists(Path.Combine(mediaItem.FolderPath, "clip.wav")))
                 {
-                    TimeSpan fullDuration = FileHelperMethods.GetDuration(Path.Combine(mediaItem.FolderPath, "clip.wav"));
+                    TimeSpan fullDuration = FFmpegHelper.GetDuration(Path.Combine(mediaItem.FolderPath, "clip.wav"));
                     TimelineTracks[4].TimelineClips.Add(new AudioClip(
                         new("clip", mediaItem.FolderPath, "wav", fullDuration),
                         GeneralHelper.MapToTimeSpan(cursorPos.X, range.Item1, range.Item2, trackStart, trackEnd),
@@ -621,7 +620,7 @@ namespace VideoEditorApp
             {
                 if (item is ImportedMediaItemDisplay mediaItem && File.Exists(Path.Combine(mediaItem.FolderPath, "clip.wav")))
                 {
-                    TimeSpan fullDuration = FileHelperMethods.GetDuration(Path.Combine(mediaItem.FolderPath, "clip.wav"));
+                    TimeSpan fullDuration = FFmpegHelper.GetDuration(Path.Combine(mediaItem.FolderPath, "clip.wav"));
                     TimelineTracks[5].TimelineClips.Add(new AudioClip(
                         new("clip", mediaItem.FolderPath, "wav", fullDuration),
                         GeneralHelper.MapToTimeSpan(cursorPos.X, range.Item1, range.Item2, trackStart, trackEnd),
