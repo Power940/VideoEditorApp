@@ -71,13 +71,15 @@ namespace VideoEditorApp.Helper
 
             await Task.WhenAll(tasks);
         }
+
+        public static void CopyVideoRemoveAudioAsync(string inputPath, string videoProxyPath)
+        {
+            FFMpeg.RemoveAudio(inputPath, videoProxyPath).ProcessSynchronously();
+        }
     }
 
-    public static class TimelineRenderer
+    public static class FFmpegTimelineRenderer
     {
-        private const int OUTPUT_WIDTH = 1280;
-        private const int OUTPUT_HEIGHT = 720;
-        private const int OUTPUT_FPS = 48;
         private const int AUDIO_SAMPLE_RATE = 48000;
 
 
@@ -96,7 +98,7 @@ namespace VideoEditorApp.Helper
 
 
 
-        public static async Task CreatePreviewVideoAsync(TimelineTrack[] timelineTracks, IProgress<double>? progress = null)
+        public static async Task CreateVideoAsync(TimelineTrack[] timelineTracks, IProgress<double>? progress, int width = 1280, int height = 720, int fps = 60, bool useOriginalClips = false, string? outputPath = null)
         {
             List<string> inputFiles = [];
             List<VideoItem> videoItems = [];
@@ -104,15 +106,25 @@ namespace VideoEditorApp.Helper
             TimelineTrack[] videoTracks = [.. timelineTracks.Where(t => t.IsVideo)];
             TimelineTrack[] audioTracks = [.. timelineTracks.Where(t => !t.IsVideo)];
             int inputFileCount = 0;
+            double duration = 0;
 
 
 
-            // add clips from all tracks to inputFiles, videoItems, audioItems
+            // add clips from all tracks to inputFiles, videoItems, audioItems and set duration
             for (int trackIndex = 0; trackIndex < videoTracks.Length; trackIndex++)
             {
                 foreach (VideoClip clip in videoTracks[trackIndex].TimelineClips)
                 {
-                    inputFiles.Add(clip.MediaSource.FileName);
+                    if (useOriginalClips)
+                    {
+                        var originalFiles = Directory.GetFiles(clip.MediaSource.FolderPath, "original.*");
+                        if (originalFiles.Length == 0) { throw new FileNotFoundException("Original clip not found."); }
+                        inputFiles.Add(originalFiles[0]);
+                    }
+                    else
+                    {
+                        inputFiles.Add(Path.Combine(clip.MediaSource.FolderPath, "clip.mp4"));
+                    }
 
                     videoItems.Add(new VideoItem
                     {
@@ -120,73 +132,53 @@ namespace VideoEditorApp.Helper
                         InputIndex = inputFileCount++,
                         TrackIndex = trackIndex
                     });
+
+                    duration = Math.Max(duration, clip.EndPosition.TotalSeconds);
                 }
             }
             foreach (TimelineTrack track in audioTracks)
             {
                 foreach (AudioClip clip in track.TimelineClips)
                 {
-                    inputFiles.Add(clip.MediaSource.FileName);
+                    inputFiles.Add(Path.Combine(clip.MediaSource.FolderPath, "clip.wav"));
 
                     audioItems.Add(new AudioItem
                     {
                         Clip = clip,
                         InputIndex = inputFileCount++
                     });
+
+                    duration = Math.Max(duration, clip.EndPosition.TotalSeconds);
                 }
             }
             if (inputFiles.Count == 0) { throw new InvalidOperationException("The timeline contains no media."); }
-
-
-
-            // Get total duration of the final video
-            double duration = 0;
-            foreach (VideoItem item in videoItems)
-            {
-                duration = Math.Max(duration, item.Clip.EndPosition.TotalSeconds);
-            }
-            foreach (AudioItem item in audioItems)
-            {
-                duration = Math.Max(duration, item.Clip.EndPosition.TotalSeconds);
-            }
             if (duration <= 0) { throw new InvalidOperationException("Invalid timeline duration."); }
 
 
 
-            // Generate the complete FFmpeg filter graph.
-            string filterGraph = BuildFilterGraph(videoItems, audioItems, duration);
             // Create the FFmpeg command.
             var arguments = FFMpegArguments.FromFileInput(inputFiles[0]);
-
-
-
-            // Add the remaining input files.
-            for (int i = 1; i < inputFiles.Count; i++)
-            {
-                arguments = arguments.AddFileInput(inputFiles[i]);
-            }
+            for (int i = 1; i < inputFiles.Count; i++) { arguments = arguments.AddFileInput(inputFiles[i]); }
 
 
 
             // FFmpeg final command setup
-            var processor = arguments.OutputToFile(Path.Combine(FileHelper.GetProxyDirectory(), "preview.mp4"), options =>
+            var processor = arguments.OutputToFile(outputPath is not null ? outputPath : Path.Combine(FileHelper.GetProxyDirectory(), "preview.mp4"), options =>
                 {
                     options
-                        .WithCustomArgument($"-filter_complex \"{filterGraph}\"")
+                        .WithCustomArgument($"-filter_complex \"{BuildFilterGraph(videoItems, audioItems, duration, width, height, fps)}\"")
                         .WithMap("[vout]")
                         .WithVideoCodec(VideoCodec.LibX264)
-                        .WithCustomArgument("-vf scale=-2:720 -g 1 -bf 0")
                         .WithSpeedPreset(EncoderPreset.UltraFast)
                         .WithConstantRateFactor(18)
-                        .WithPixelFormat("yuv420p")
                         .ForceFormat("mp4")
-                        .WithCustomArgument("-r " + OUTPUT_FPS)
                         .WithCustomArgument("-t " + GeneralHelper.FloatPoint8(duration));
                     if (audioItems.Count > 0)
                     {
                         options
                             .WithMap("[aout]")
-                            .WithAudioCodec("pcm_s16le")
+                            .WithAudioCodec(AudioCodec.Aac)
+                            .WithAudioBitrate(192)
                             .WithAudioSamplingRate(48000);
                     }
                     options.WithFastStart();
@@ -203,11 +195,11 @@ namespace VideoEditorApp.Helper
 
 
         // makes the complete filter_complex string.
-        private static string BuildFilterGraph(List<VideoItem> videoItems, List<AudioItem> audioItems, double duration)
+        private static string BuildFilterGraph(List<VideoItem> videoItems, List<AudioItem> audioItems, double duration, int width, int height, int fps)
         {
             List<string> filters = [];
 
-            BuildVideoGraph(filters, videoItems, duration);
+            BuildVideoGraph(filters, videoItems, duration, width, height, fps);
             BuildAudioGraph(filters, audioItems, duration);
 
             return string.Join(";", filters);
@@ -216,10 +208,10 @@ namespace VideoEditorApp.Helper
 
 
         // video part of BuildFilterGraph
-        private static void BuildVideoGraph(List<string> filters, List<VideoItem> videoItems, double duration)
+        private static void BuildVideoGraph(List<string> filters, List<VideoItem> videoItems, double duration, int width, int height, int fps)
         {
             // Create a black background for the entire timeline.
-            filters.Add($"color=c=black:s={OUTPUT_WIDTH}x{OUTPUT_HEIGHT}:r={OUTPUT_FPS}:d={GeneralHelper.FloatPoint8(duration)}[vbase]");
+            filters.Add($"color=c=black:s={width}x{height}:r={fps}:d={GeneralHelper.FloatPoint8(duration)}[vbase]");
             string currentVideo = "vbase";
             int clipIndex = 0;
 
@@ -238,9 +230,7 @@ namespace VideoEditorApp.Helper
                     string clipLabel = $"vclip{clipIndex}";
                     string outputLabel = $"vcomp{clipIndex}";
 
-                    // Extract, crop, position and normalize the clip.
-                    filters.Add($"[{item.InputIndex}:v:0]trim=start={GeneralHelper.FloatPoint8(clip.TrimStart.TotalSeconds)}:duration={GeneralHelper.FloatPoint8(clip.TrimDuration.TotalSeconds)},setpts=PTS-STARTPTS+{GeneralHelper.FloatPoint8(clip.StartPosition.TotalSeconds)}/TB,crop=trunc(iw*{GeneralHelper.FloatPoint8(cropW)}/2)*2:trunc(ih*{GeneralHelper.FloatPoint8(cropH)}/2)*2:trunc(iw*{GeneralHelper.FloatPoint8(cropX)}/2)*2:trunc(ih*{GeneralHelper.FloatPoint8(cropY)}/2)*2,scale={OUTPUT_WIDTH}:{OUTPUT_HEIGHT},setsar=1,fps={OUTPUT_FPS}[{clipLabel}]");
-                    // Composite this clip over the current video.
+                    filters.Add($"[{item.InputIndex}:v:0]trim=start={GeneralHelper.FloatPoint8(clip.TrimStart.TotalSeconds)}:duration={GeneralHelper.FloatPoint8(clip.TrimDuration.TotalSeconds)},setpts=PTS-STARTPTS+{GeneralHelper.FloatPoint8(clip.StartPosition.TotalSeconds)}/TB,crop=trunc(iw*{GeneralHelper.FloatPoint8(cropW)}/2)*2:trunc(ih*{GeneralHelper.FloatPoint8(cropH)}/2)*2:trunc(iw*{GeneralHelper.FloatPoint8(cropX)}/2)*2:trunc(ih*{GeneralHelper.FloatPoint8(cropY)}/2)*2,scale={width}:{height},setsar=1,fps={fps}[{clipLabel}]");
                     filters.Add($"[{currentVideo}][{clipLabel}]overlay=0:0:eof_action=pass:repeatlast=0:enable='between(t,{GeneralHelper.FloatPoint8(clip.StartPosition.TotalSeconds)},{GeneralHelper.FloatPoint8(clip.EndPosition.TotalSeconds)})'[{outputLabel}]");
 
                     currentVideo = outputLabel;
@@ -267,9 +257,7 @@ namespace VideoEditorApp.Helper
                 if (clip.TrimDuration.TotalSeconds <= 0) { continue; }
 
                 filters.Add($"[{item.InputIndex}:a:0]atrim=start={GeneralHelper.FloatPoint8(clip.TrimStart.TotalSeconds)}:duration={GeneralHelper.FloatPoint8(clip.TrimDuration.TotalSeconds)},asetpts=PTS-STARTPTS,aresample={AUDIO_SAMPLE_RATE},aformat=sample_fmts=fltp:channel_layouts=stereo,volume={GeneralHelper.FloatPoint8(clip.Volume)},adelay=delays={(long)Math.Round(clip.StartPosition.TotalMilliseconds)}:all=1[aclip{clipIndex}]");
-                audioLabels.Add($"[aclip{clipIndex}]");
-
-                clipIndex++;
+                audioLabels.Add($"[aclip{clipIndex++}]");
             }
             if (audioLabels.Count == 0) { return; }
 

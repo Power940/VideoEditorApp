@@ -100,7 +100,26 @@
             <Button ImageSource="import_multi.png" Clicked="ImportMulti_BTN_Clicked"/>
             <Button ImageSource="delete.png" Clicked="DeleteMode_BTN_Clicked"/>
         </HorizontalStackLayout>
-        
+
+        <Grid x:Name="ProgressOverlay_G"
+              IsVisible="False"
+              BackgroundColor="#80000000"
+              InputTransparent="False">
+
+            <Border VerticalOptions="Center"
+                    HorizontalOptions="Center"
+                    WidthRequest="280"
+                    Padding="20"
+                    BackgroundColor="White"
+                    StrokeShape="RoundRectangle 10">
+                <VerticalStackLayout Spacing="12">
+                    <Label x:Name="Progress_LB" Text="Working..." HorizontalOptions="Center" TextColor="Black"/>
+                    <ProgressBar x:Name="Progress_PB" Progress="0" HorizontalOptions="Fill"/>
+                </VerticalStackLayout>
+            </Border>
+            
+        </Grid>
+
     </Grid>
 
 </ContentPage>

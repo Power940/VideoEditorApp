@@ -26,6 +26,7 @@ namespace VideoEditorApp
         private readonly BoxView[] ticks = new BoxView[800];
         private readonly Border[] clips = new Border[150];
         private TimelineClip? selected;
+        private readonly IProgress<double> FFmpegExportProgress;
 
         private TimeSpan trackStart = TimeSpan.Zero;
         private TimeSpan trackEnd = TimeSpan.FromMinutes(2);
@@ -83,6 +84,17 @@ namespace VideoEditorApp
 
             Timeline_AL.HandlerChanged += Timeline_AL_HandlerChanged;
             Timeline_AL.HandlerChanging += Timeline_AL_HandlerChanging;
+
+            FFmpegExportProgress = new Progress<double>(percentage =>
+            {
+                if (ProgressOverlay_G.IsVisible)
+                {
+                    MainThread.BeginInvokeOnMainThread(() =>
+                    {
+                        Progress_PB.Progress = percentage;
+                    });
+                }
+            });
         }
 
         #region MouseKeyHook
@@ -100,7 +112,7 @@ namespace VideoEditorApp
             localHook.Dispose();
         }
 
-        private void OnKeyPress(WinKeys key)
+        private async void OnKeyPress(WinKeys key)
         {
             switch (key)
             {
@@ -149,6 +161,13 @@ namespace VideoEditorApp
                             }
                         }
                     }
+                    break;
+
+                case WinKeys.P:
+                    ProgressOverlay_G.IsVisible = true;
+                    await FFmpegTimelineRenderer.CreateVideoAsync(TimelineTracks, FFmpegExportProgress);
+                    ProgressOverlay_G.IsVisible = false;
+                    MediaPreview_ME.Source = Path.Combine(FileHelper.GetProxyDirectory(), "preview.mp4");
                     break;
             }
         }
@@ -286,7 +305,7 @@ namespace VideoEditorApp
             if (FFmpegHelper.GetRawVideoAudioData(file.FullPath).AudioStreams.Count == 0) { folderPathAudio = null; }
             if (Directory.Exists(folderPathVideo)) { Directory.Delete(folderPathVideo, true); }
             if (Directory.Exists(folderPathAudio)) { Directory.Delete(folderPathAudio, true); }
-            if (folderPathVideo is not null) { Directory.CreateDirectory(folderPathVideo); }
+            if (folderPathVideo is not null) { Directory.CreateDirectory(folderPathVideo); FFmpegHelper.CopyVideoRemoveAudioAsync(file.FullPath, Path.Combine(folderPathVideo, "original", Path.GetExtension(file.FullPath))); }
             if (folderPathAudio is not null) { Directory.CreateDirectory(folderPathAudio); }
 
             await FFmpegHelper.Create720pSplitVideoAudioAsync(
