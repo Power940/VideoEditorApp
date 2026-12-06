@@ -1,4 +1,6 @@
-﻿namespace VideoEditorApp.Helper
+﻿using System.Globalization;
+
+namespace VideoEditorApp.Helper
 {
     public static class GeneralHelper
     {
@@ -32,5 +34,9 @@
             return toMin + (progress * (toMax - toMin));
         }
 
+        public static string FloatPoint8(double value)
+        {
+            return value.ToString("0.########", CultureInfo.InvariantCulture);
+        }
     }
 }
