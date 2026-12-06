@@ -165,11 +165,12 @@
         <Grid x:Name="ProgressOverlay_G"
               IsVisible="False"
               BackgroundColor="#80000000"
-              InputTransparent="False">
+              InputTransparent="False"
+              Grid.ColumnSpan="3" Grid.RowSpan="3">
 
             <Border VerticalOptions="Center"
                     HorizontalOptions="Center"
-                    WidthRequest="280"
+                    WidthRequest="800"
                     Padding="20"
                     BackgroundColor="White"
                     StrokeShape="RoundRectangle 10">
