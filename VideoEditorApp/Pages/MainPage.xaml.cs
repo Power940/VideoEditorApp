@@ -500,13 +500,9 @@ namespace VideoEditorApp
         {
             if (Timeline_AL.Width <= 0 && timeRulerTickToTime != TimeSpan.Zero) { return; }
 
-            TimeSpan current = TimeSpan.Zero;
+            TimeSpan current = timeRulerTickToTime * (trackStart.Ticks / timeRulerTickToTime.Ticks);
             int i = 0;
 
-            while (current < trackStart)
-            {
-                current = current.Add(timeRulerTickToTime);
-            }
             while (current < trackEnd && i < ticks.Length)
             {
                 ticks[i].IsVisible = true;
