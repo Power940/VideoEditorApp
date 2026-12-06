@@ -1,11 +1,9 @@
 ﻿using FFMpegCore;
 using FFMpegCore.Enums;
-using System.Threading.Channels;
-using Windows.Media.Core;
 
 namespace VideoEditorApp.Helper
 {
-    public static class FileHelperMethods
+    public static class FileHelper
     {
         public static readonly string[] videoExtensions = {
             ".mp4", ".mov", ".mkv", ".webm"
@@ -67,71 +65,6 @@ namespace VideoEditorApp.Helper
             catch (Exception) { }
 
             return null;
-        }
-
-        public static (int? width, int? height) GetResolution(string filePath)
-        {
-            VideoStream? videoStream = FFProbe.Analyse(filePath).PrimaryVideoStream;
-
-            if (videoStream != null)
-            {
-                return (videoStream.Width, videoStream.Height);
-            }
-
-            return (null, null);
-        }
-
-        public static TimeSpan GetDuration(string filePath)
-        {
-            return FFProbe.Analyse(filePath).Duration;
-        }
-
-        public static IMediaAnalysis GetRawVideoAudioData(string filePath)
-        {
-            return FFProbe.Analyse(filePath);
-        }
-
-        public static async Task Create720pSplitVideoAudioAsync(string inputPath, string? videoProxyPath, string? audioProxyPath)
-        {
-            List<Task> tasks = [];
-
-            if (videoProxyPath is not null)
-            {
-                var videoTask = FFMpegArguments
-                    .FromFileInput(inputPath)
-                    .OutputToFile(videoProxyPath, overwrite: true, options => options
-                        .DisableAudio()
-                        .WithVideoCodec(VideoCodec.LibX264)
-                        .WithCustomArgument("-vf scale=-2:720 -g 1 -bf 0")
-                        .WithSpeedPreset(EncoderPreset.UltraFast)
-                        .WithConstantRateFactor(18)
-                        .WithPixelFormat("yuv420p")
-                        .ForceFormat("mp4"))
-                    .ProcessAsynchronously();
-
-                tasks.Add(videoTask);
-            }
-
-            if (audioProxyPath is not null)
-            {
-                var audioTask = FFMpegArguments
-                    .FromFileInput(inputPath)
-                    .OutputToFile(audioProxyPath, overwrite: true, options => options
-                        .DisableVideo()
-                        .WithAudioCodec("pcm_s16le")
-                        .WithAudioSamplingRate(48000)
-                        .ForceFormat("wav"))
-                    .ProcessAsynchronously();
-
-                tasks.Add(audioTask);
-            }
-
-            if (tasks.Count == 0)
-            {
-                return;
-            }
-
-            await Task.WhenAll(tasks);
         }
 
         public static string GetProxyDirectory()

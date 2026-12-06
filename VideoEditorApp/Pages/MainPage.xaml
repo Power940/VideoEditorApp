@@ -13,7 +13,7 @@
         <Border Grid.Row="1" Stroke="Black">
 
             <CollectionView x:Name="ImportedMediaCollection_CV" SelectionMode="Single">
-                
+
                 <CollectionView.ItemsLayout>
                     <GridItemsLayout Orientation="Vertical" Span="3" HorizontalItemSpacing="4" VerticalItemSpacing="4" />
                 </CollectionView.ItemsLayout>
@@ -36,12 +36,10 @@
                             </VerticalStackLayout>
                         </Grid>
 
-
                     </DataTemplate>
                 </CollectionView.ItemTemplate>
-                
-            </CollectionView>
 
+            </CollectionView>
 
         </Border>
 
@@ -64,13 +62,74 @@
 
         <Border Grid.Row="1" Grid.Column="2"
                 Stroke="Black">
-        
+            <VerticalStackLayout x:Name="Inspector_VL"
+                                 HorizontalOptions="Fill">
+                <Label Text="Properties"
+                       FontSize="24"
+                       Margin="10, 5"/>
+                <BoxView HeightRequest="1" 
+                         Color="#44666666"
+                         HorizontalOptions="Fill"/>
+                <VerticalStackLayout x:Name="Volume_VL_Inspector" IsVisible="False">
+                    <Label Text="Volume"
+                           FontSize="18"
+                           Margin="15, 5"/>
+                    <Slider x:Name="Volume_SL"
+                            Minimum="0" Maximum="1"
+                            WidthRequest="160"
+                            HorizontalOptions="Start"
+                            Margin="15, 5"
+                            Value="{Binding Path=Volume, Mode=TwoWay}"/>
+                </VerticalStackLayout>
+                <VerticalStackLayout x:Name="Crop_VL_Inspector" IsVisible="False">
+                    <Label Text="Crop"
+                           FontSize="18"
+                           Margin="15, 5"/>
+                    <BoxView HeightRequest="1" 
+                             Color="#44666666"
+                             HorizontalOptions="Fill"
+                             Margin="15, 0"/>
+                    <Slider Minimum="0" Maximum="1"
+                            WidthRequest="160"
+                            HorizontalOptions="Start"
+                            Margin="25, 5"/>
+                    <Slider Minimum="0" Maximum="1"
+                            WidthRequest="160"
+                            HorizontalOptions="Start"
+                            Margin="25, 5"/>
+                    <Slider Minimum="0" Maximum="1"
+                            WidthRequest="160"
+                            HorizontalOptions="Start"
+                            Margin="25, 5"/>
+                    <Slider Minimum="0" Maximum="1"
+                            WidthRequest="160"
+                            HorizontalOptions="Start"
+                            Margin="25, 5"/>
+                </VerticalStackLayout>
+            </VerticalStackLayout>
         </Border>
 
         <Border Grid.Row="2" Grid.ColumnSpan="3"
                 Stroke="Black">
-            <AbsoluteLayout x:Name="Timeline_AL" SizeChanged="UpdateTimeScale" Margin="10">
+            <AbsoluteLayout x:Name="Timeline_AL">
+
+                <Label x:Name = "TimelineStart_LB"
+                       AbsoluteLayout.LayoutBounds="0, 0.03"
+                       AbsoluteLayout.LayoutFlags="PositionProportional"
+                       HorizontalTextAlignment="Start"/>
+
+                <Label x:Name = "TimelineEnd_LB"
+                       AbsoluteLayout.LayoutBounds="1, 0.03"
+                       AbsoluteLayout.LayoutFlags="PositionProportional"
+                       HorizontalTextAlignment="End"/>
+
+                <Label x:Name = "TimelineScale_LB"
+                       AbsoluteLayout.LayoutBounds="0.5, 0.03"
+                       AbsoluteLayout.LayoutFlags="PositionProportional"
+                       HorizontalTextAlignment="Center"/>
+
                 <BoxView x:Name="Track0_BV"
+                         SizeChanged="Track0_BV_SizeChanged"
                          AbsoluteLayout.LayoutBounds="0.5, 0.15, 1, 0.12"
                          AbsoluteLayout.LayoutFlags="PositionProportional, SizeProportional"
                          BackgroundColor="#44666666"/>
@@ -102,7 +161,26 @@
             <Button ImageSource="import_multi.png" Clicked="ImportMulti_BTN_Clicked"/>
             <Button ImageSource="delete.png" Clicked="DeleteMode_BTN_Clicked"/>
         </HorizontalStackLayout>
-        
+
+        <Grid x:Name="ProgressOverlay_G"
+              IsVisible="False"
+              BackgroundColor="#80000000"
+              InputTransparent="False">
+
+            <Border VerticalOptions="Center"
+                    HorizontalOptions="Center"
+                    WidthRequest="280"
+                    Padding="20"
+                    BackgroundColor="White"
+                    StrokeShape="RoundRectangle 10">
+                <VerticalStackLayout Spacing="12">
+                    <Label x:Name="Progress_LB" Text="Working..." HorizontalOptions="Center" TextColor="Black"/>
+                    <ProgressBar x:Name="Progress_PB" Progress="0" HorizontalOptions="Fill"/>
+                </VerticalStackLayout>
+            </Border>
+            
+        </Grid>
+
     </Grid>
 
 </ContentPage>
