@@ -456,6 +456,32 @@ namespace VideoEditorApp
         }
         #endregion
 
+        #region Inspector
+        private void UpdateInspector()
+        {
+            if (selected == null)
+            {
+                Volume_VL_Inspector.IsVisible = false;
+                Crop_VL_Inspector.IsVisible = false;
+                return;
+            }
+
+            Inspector_VL.BindingContext = selected;
+
+            if (selected is VideoClip)
+            {
+                Volume_VL_Inspector.IsVisible = false;
+                Crop_VL_Inspector.IsVisible = true;
+            }
+            else
+            {
+                Volume_VL_Inspector.IsVisible = true;
+                Crop_VL_Inspector.IsVisible = false;
+                Volume_SL.Value = ((AudioClip)selected).Volume;
+            }
+        }
+        #endregion
+
         #region Timeline
         private void Track0_BV_SizeChanged(object? sender, EventArgs e)
         {
@@ -474,13 +500,9 @@ namespace VideoEditorApp
         {
             if (Timeline_AL.Width <= 0 && timeRulerTickToTime != TimeSpan.Zero) { return; }
 
-            TimeSpan current = TimeSpan.Zero;
+            TimeSpan current = timeRulerTickToTime * (trackStart.Ticks / timeRulerTickToTime.Ticks);
             int i = 0;
 
-            while (current < trackStart)
-            {
-                current = current.Add(timeRulerTickToTime);
-            }
             while (current < trackEnd && i < ticks.Length)
             {
                 ticks[i].IsVisible = true;
@@ -786,6 +808,7 @@ namespace VideoEditorApp
             if (sender is View view && view.BindingContext is TimelineClip clip)
             {
                 selected = clip;
+                UpdateInspector();
             }
         }
         #endregion
