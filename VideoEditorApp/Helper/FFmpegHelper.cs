@@ -110,7 +110,7 @@ namespace VideoEditorApp.Helper
 
 
 
-            // add clips from all tracks to inputFiles, videoItems, audioItems and set duration
+            // add clips from all tracks to inputFiles, videoItems, audioItems, and set the duration
             for (int trackIndex = 0; trackIndex < videoTracks.Length; trackIndex++)
             {
                 foreach (VideoClip clip in videoTracks[trackIndex].TimelineClips)

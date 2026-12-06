@@ -67,8 +67,25 @@
 
         <Border Grid.Row="2" Grid.ColumnSpan="3"
                 Stroke="Black">
-            <AbsoluteLayout x:Name="Timeline_AL" SizeChanged="UpdateTimeScale" Margin="10">
+            <AbsoluteLayout x:Name="Timeline_AL">
+
+                <Label x:Name = "TimelineStart_LB"
+                       AbsoluteLayout.LayoutBounds="0, 0.03"
+                       AbsoluteLayout.LayoutFlags="PositionProportional"
+                       HorizontalTextAlignment="Start"/>
+
+                <Label x:Name = "TimelineEnd_LB"
+                       AbsoluteLayout.LayoutBounds="1, 0.03"
+                       AbsoluteLayout.LayoutFlags="PositionProportional"
+                       HorizontalTextAlignment="End"/>
+
+                <Label x:Name = "TimelineScale_LB"
+                       AbsoluteLayout.LayoutBounds="0.5, 0.03"
+                       AbsoluteLayout.LayoutFlags="PositionProportional"
+                       HorizontalTextAlignment="Center"/>
+
                 <BoxView x:Name="Track0_BV"
+                         SizeChanged="Track0_BV_SizeChanged"
                          AbsoluteLayout.LayoutBounds="0.5, 0.15, 1, 0.12"
                          AbsoluteLayout.LayoutFlags="PositionProportional, SizeProportional"
                          BackgroundColor="#44666666"/>
