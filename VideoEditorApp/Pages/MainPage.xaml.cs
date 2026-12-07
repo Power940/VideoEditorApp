@@ -21,7 +21,7 @@ namespace VideoEditorApp
         private readonly IKeyboardMouseEvents localHook = Hook.AppEvents();
 
         private readonly ObservableCollection<ImportedMediaItemDisplay> ImportedMedia = [];
-        private readonly TimelineTrack[] TimelineTracks = [new(true), new(true), new(true), new(false), new(false), new(false)];
+        private TimelineTrack[] TimelineTracks = [new(true), new(true), new(true), new(false), new(false), new(false)];
         private readonly HashSet<WinKeys> HeldKeys = [];
         private readonly BoxView[] ticks = new BoxView[500];
         private readonly Border[] clips = new Border[150];
@@ -34,6 +34,9 @@ namespace VideoEditorApp
         private TimeSpan timeRulerTickToTime = TimeSpan.FromSeconds(1);
 
         private bool deleteImportsMode = false;
+
+        private double startX;
+        private bool isDragging;
 
 
         public MainPage()
@@ -388,6 +391,30 @@ namespace VideoEditorApp
                 ImportedMediaCollection_CV.SelectionMode = SelectionMode.Single;
             }
         }
+
+        private void Export_BTN_Clicked(object? sender, EventArgs e)
+        {
+            bool validTimeline = false;
+            foreach(TimelineTrack track in TimelineTracks)
+            {
+                if (track.TimelineClips.Count > 0) 
+                { 
+                    validTimeline = true; break; 
+                }
+            }
+            if (!validTimeline)
+            {
+                return;
+            }
+            
+            //TODO Add Export
+        }
+
+        private void ResetTimeline_BTN_Clicked(object? sender, EventArgs e)
+        {
+            TimelineTracks = [new(true), new(true), new(true), new(false), new(false), new(false)];
+            UpdateTimelineClipDisplay();
+        }
         #endregion
 
         #region MediaPreviewButtonsAndSupport
@@ -472,12 +499,13 @@ namespace VideoEditorApp
             {
                 Volume_VL_Inspector.IsVisible = false;
                 Crop_VL_Inspector.IsVisible = true;
+                Mute_VL_Inspector.IsVisible = false;
             }
             else
             {
                 Volume_VL_Inspector.IsVisible = true;
                 Crop_VL_Inspector.IsVisible = false;
-                Volume_SL.Value = ((AudioClip)selected).Volume;
+                Mute_VL_Inspector.IsVisible = true;
             }
         }
         #endregion
@@ -810,6 +838,56 @@ namespace VideoEditorApp
                 selected = clip;
                 UpdateInspector();
             }
+        }
+        #endregion
+
+        #region Playhead
+        private void OnPlayheadPanUpdated(object sender, PanUpdatedEventArgs e)
+        {
+            double maxTranslationX = Timeline_AL.Width - Playhead.Width;
+            if (maxTranslationX <= 0) return;
+
+            switch (e.StatusType)
+            {
+                case GestureStatus.Started:
+                    isDragging = true;
+                    startX = Playhead.TranslationX; 
+                    break;
+
+                case GestureStatus.Running:
+                    double targetX = startX + e.TotalX;
+
+                    Playhead.TranslationX = Math.Clamp(targetX, 0, maxTranslationX);
+
+                    double progress = Playhead.TranslationX / maxTranslationX;
+                    UpdateMediaPosition(progress);
+                    break;
+
+                case GestureStatus.Completed:
+                case GestureStatus.Canceled:
+                    isDragging = false;
+                    break;
+            }    
+        }
+
+        private void UpdateMediaPosition(double progress)
+        {
+            if (MediaPreview_ME.Duration > TimeSpan.Zero)
+            {
+                TimeSpan newTime = TimeSpan.FromMilliseconds(MediaPreview_ME.Duration.TotalMilliseconds * progress);
+                MediaPreview_ME.SeekTo(newTime);
+            }
+        }
+
+        public void SyncPlayheadtoTime(TimeSpan currentPosition, TimeSpan totalDuration)
+        {
+            if (isDragging || totalDuration <= TimeSpan.Zero) return;
+
+            double maxTranslationX = Timeline_AL.Width - Playhead.Width;
+            if (maxTranslationX <= 0) return;
+
+            double progress = Math.Clamp(currentPosition.TotalMilliseconds / totalDuration.TotalMilliseconds, 0, 1);
+            Playhead.TranslationX = progress * maxTranslationX; 
         }
         #endregion
     }
