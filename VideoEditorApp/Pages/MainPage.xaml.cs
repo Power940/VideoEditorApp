@@ -35,6 +35,9 @@ namespace VideoEditorApp
 
         private bool deleteImportsMode = false;
 
+        private double _startX;
+        private bool _isDragging;
+
 
         public MainPage()
         {
@@ -837,5 +840,53 @@ namespace VideoEditorApp
             }
         }
         #endregion
+
+        private void OnPlayheadPanUpdated(object sender, PanUpdatedEventArgs e)
+        {
+            double maxTranslationX = Timeline_AL.Width - Playhead.Width;
+            if (maxTranslationX <= 0) return;
+
+            switch (e.StatusType)
+            {
+                case GestureStatus.Started:
+                    _isDragging = true;
+                    _startX = Playhead.TranslationX; 
+                    break;
+
+                case GestureStatus.Running:
+                    double targetX = _startX + e.TotalX;
+
+                    Playhead.TranslationX = Math.Clamp(targetX, 0, maxTranslationX);
+
+                    double progress = Playhead.TranslationX / maxTranslationX;
+                    UpdateMediaPosition(progress);
+                    break;
+
+                case GestureStatus.Completed:
+                case GestureStatus.Canceled:
+                    _isDragging = false;
+                    break;
+            }    
+        }
+
+        private void UpdateMediaPosition(double progress)
+        {
+            if (MediaPreview_ME.Duration > TimeSpan.Zero)
+            {
+                TimeSpan newTime = TimeSpan.FromMilliseconds(MediaPreview_ME.Duration.TotalMilliseconds * progress);
+                MediaPreview_ME.SeekTo(newTime);
+            }
+        }
+
+        public void SyncPlayheadtoTime(TimeSpan currentPosition, TimeSpan totalDuration)
+        {
+            if (_isDragging || totalDuration <= TimeSpan.Zero) return;
+
+            double maxTranslationX = Timeline_AL.Width - Playhead.Width;
+            if (maxTranslationX <= 0) return;
+
+            double progress = Math.Clamp(currentPosition.TotalMilliseconds / totalDuration.TotalMilliseconds, 0, 1);
+            Playhead.TranslationX = progress * maxTranslationX; 
+        }
     }
 }

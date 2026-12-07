@@ -162,6 +162,27 @@
                          AbsoluteLayout.LayoutBounds="0.5, 0.90, 1, 0.12"
                          AbsoluteLayout.LayoutFlags="PositionProportional, SizeProportional"
                          BackgroundColor="#44666666"/>
+
+                <Grid x:Name="Playhead"
+                      AbsoluteLayout.LayoutBounds="0, 0, 24, 1"
+                      AbsoluteLayout.LayoutFlags="HeightProportional">
+                    
+                    <Grid.GestureRecognizers>
+                        <PanGestureRecognizer PanUpdated="OnPlayheadPanUpdated" />
+                    </Grid.GestureRecognizers>
+                    
+                    <Polygon Points="0,0 16,0 16,10 8,18 0,10"
+                             Fill="Red"
+                             HorizontalOptions="Center"
+                             VerticalOptions="Start" />
+                    
+                    <BoxView Color="Red"
+                             WidthRequest="2"
+                             HorizontalOptions="Center"
+                             VerticalOptions="Fill" />
+                </Grid>
+
+
             </AbsoluteLayout>
         </Border>
 
