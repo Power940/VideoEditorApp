@@ -81,6 +81,15 @@
                             Margin="15, 5"
                             Value="{Binding Path=Volume, Mode=TwoWay}"/>
                 </VerticalStackLayout>
+                <VerticalStackLayout x:Name="Mute_VL_Inspector" IsVisible="False">
+                    <Label Text="Mute"
+                        FontSize="18"
+                        Margin="15, 5"/>
+                    <CheckBox x:Name="Mute_CB"
+                        HorizontalOptions="Start"
+                        Margin="15, 5"
+                        IsChecked="{Binding Path=IsMuted, Mode=TwoWay}"/>
+                </VerticalStackLayout>
                 <VerticalStackLayout x:Name="Crop_VL_Inspector" IsVisible="False">
                     <Label Text="Crop"
                            FontSize="18"

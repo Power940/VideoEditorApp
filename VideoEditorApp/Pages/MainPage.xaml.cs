@@ -389,7 +389,7 @@ namespace VideoEditorApp
             }
         }
 
-        private void Export_BTN_Clicked()
+        private void Export_BTN_Clicked(object? sender, EventArgs e)
         {
             bool validTimeline = false;
             foreach(TimelineTrack track in TimelineTracks)
@@ -490,12 +490,13 @@ namespace VideoEditorApp
             {
                 Volume_VL_Inspector.IsVisible = false;
                 Crop_VL_Inspector.IsVisible = true;
+                Mute_VL_Inspector.IsVisible = false;
             }
             else
             {
                 Volume_VL_Inspector.IsVisible = true;
                 Crop_VL_Inspector.IsVisible = false;
-                Volume_SL.Value = ((AudioClip)selected).Volume;
+                Mute_VL_Inspector.IsVisible = true;
             }
         }
         #endregion
