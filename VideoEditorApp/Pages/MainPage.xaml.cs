@@ -21,7 +21,7 @@ namespace VideoEditorApp
         private readonly IKeyboardMouseEvents localHook = Hook.AppEvents();
 
         private readonly ObservableCollection<ImportedMediaItemDisplay> ImportedMedia = [];
-        private readonly TimelineTrack[] TimelineTracks = [new(true), new(true), new(true), new(false), new(false), new(false)];
+        private TimelineTrack[] TimelineTracks = [new(true), new(true), new(true), new(false), new(false), new(false)];
         private readonly HashSet<WinKeys> HeldKeys = [];
         private readonly BoxView[] ticks = new BoxView[500];
         private readonly Border[] clips = new Border[150];
@@ -405,6 +405,12 @@ namespace VideoEditorApp
             }
             
             //TODO Add Export
+        }
+
+        private void ResetTimeline_BTN_Clicked(object? sender, EventArgs e)
+        {
+            TimelineTracks = [new(true), new(true), new(true), new(false), new(false), new(false)];
+            UpdateTimelineClipDisplay();
         }
         #endregion
 

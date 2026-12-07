@@ -170,6 +170,7 @@
             <Button ImageSource="import_multi.png" Clicked="ImportMulti_BTN_Clicked"/>
             <Button ImageSource="delete.png" Clicked="DeleteMode_BTN_Clicked"/>
             <Button ImageSource="export.png" Margin="38,0,0,0" BackgroundColor="Lime" Clicked="Export_BTN_Clicked"/>
+            <Button ImageSource="clear.png" Clicked="ResetTimeline_BTN_Clicked" BackgroundColor="DarkRed"/>
         </HorizontalStackLayout>
 
         <Grid x:Name="ProgressOverlay_G"
