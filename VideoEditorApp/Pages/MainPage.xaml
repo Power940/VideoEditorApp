@@ -81,6 +81,15 @@
                             Margin="15, 5"
                             Value="{Binding Path=Volume, Mode=TwoWay}"/>
                 </VerticalStackLayout>
+                <VerticalStackLayout x:Name="Mute_VL_Inspector" IsVisible="False">
+                    <Label Text="Mute"
+                        FontSize="18"
+                        Margin="15, 5"/>
+                    <CheckBox x:Name="Mute_CB"
+                        HorizontalOptions="Start"
+                        Margin="15, 5"
+                        IsChecked="{Binding Path=IsMuted, Mode=TwoWay}"/>
+                </VerticalStackLayout>
                 <VerticalStackLayout x:Name="Crop_VL_Inspector" IsVisible="False">
                     <Label Text="Crop"
                            FontSize="18"
@@ -153,13 +162,36 @@
                          AbsoluteLayout.LayoutBounds="0.5, 0.90, 1, 0.12"
                          AbsoluteLayout.LayoutFlags="PositionProportional, SizeProportional"
                          BackgroundColor="#44666666"/>
+
+                <Grid x:Name="Playhead"
+                      AbsoluteLayout.LayoutBounds="0, 0, 24, 1"
+                      AbsoluteLayout.LayoutFlags="HeightProportional">
+                    
+                    <Grid.GestureRecognizers>
+                        <PanGestureRecognizer PanUpdated="OnPlayheadPanUpdated" />
+                    </Grid.GestureRecognizers>
+                    
+                    <Polygon Points="0,0 16,0 16,10 8,18 0,10"
+                             Fill="Red"
+                             HorizontalOptions="Center"
+                             VerticalOptions="Start" />
+                    
+                    <BoxView Color="Red"
+                             WidthRequest="2"
+                             HorizontalOptions="Center"
+                             VerticalOptions="Fill" />
+                </Grid>
+
+
             </AbsoluteLayout>
         </Border>
 
-        <HorizontalStackLayout HorizontalOptions="Start">
-            <Button ImageSource="import_one.png" Clicked="Import_BTN_Clicked"/>
+        <HorizontalStackLayout Spacing="12" HorizontalOptions="Start">
+            <Button ImageSource="import_one.png" Clicked="Import_BTN_Clicked" Margin="12,0,0,0"/>
             <Button ImageSource="import_multi.png" Clicked="ImportMulti_BTN_Clicked"/>
             <Button ImageSource="delete.png" Clicked="DeleteMode_BTN_Clicked"/>
+            <Button ImageSource="export.png" Margin="38,0,0,0" BackgroundColor="Lime" Clicked="Export_BTN_Clicked"/>
+            <Button ImageSource="clear.png" Clicked="ResetTimeline_BTN_Clicked" BackgroundColor="DarkRed"/>
         </HorizontalStackLayout>
 
         <Grid x:Name="ProgressOverlay_G"
