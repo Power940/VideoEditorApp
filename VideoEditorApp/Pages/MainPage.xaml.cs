@@ -388,6 +388,24 @@ namespace VideoEditorApp
                 ImportedMediaCollection_CV.SelectionMode = SelectionMode.Single;
             }
         }
+
+        private void Export_BTN_Clicked()
+        {
+            bool validTimeline = false;
+            foreach(TimelineTrack track in TimelineTracks)
+            {
+                if (track.TimelineClips.Count > 0) 
+                { 
+                    validTimeline = true; break; 
+                }
+            }
+            if (!validTimeline)
+            {
+                return;
+            }
+            
+            //TODO Add Export
+        }
         #endregion
 
         #region MediaPreviewButtonsAndSupport
