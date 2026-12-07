@@ -21,7 +21,7 @@ namespace VideoEditorApp
         private readonly IKeyboardMouseEvents localHook = Hook.AppEvents();
 
         private readonly ObservableCollection<ImportedMediaItemDisplay> ImportedMedia = [];
-        private readonly TimelineTrack[] TimelineTracks = [new(true), new(true), new(true), new(false), new(false), new(false)];
+        private TimelineTrack[] TimelineTracks = [new(true), new(true), new(true), new(false), new(false), new(false)];
         private readonly HashSet<WinKeys> HeldKeys = [];
         private readonly BoxView[] ticks = new BoxView[500];
         private readonly Border[] clips = new Border[150];
@@ -388,6 +388,30 @@ namespace VideoEditorApp
                 ImportedMediaCollection_CV.SelectionMode = SelectionMode.Single;
             }
         }
+
+        private void Export_BTN_Clicked(object? sender, EventArgs e)
+        {
+            bool validTimeline = false;
+            foreach(TimelineTrack track in TimelineTracks)
+            {
+                if (track.TimelineClips.Count > 0) 
+                { 
+                    validTimeline = true; break; 
+                }
+            }
+            if (!validTimeline)
+            {
+                return;
+            }
+            
+            //TODO Add Export
+        }
+
+        private void ResetTimeline_BTN_Clicked(object? sender, EventArgs e)
+        {
+            TimelineTracks = [new(true), new(true), new(true), new(false), new(false), new(false)];
+            UpdateTimelineClipDisplay();
+        }
         #endregion
 
         #region MediaPreviewButtonsAndSupport
@@ -472,12 +496,13 @@ namespace VideoEditorApp
             {
                 Volume_VL_Inspector.IsVisible = false;
                 Crop_VL_Inspector.IsVisible = true;
+                Mute_VL_Inspector.IsVisible = false;
             }
             else
             {
                 Volume_VL_Inspector.IsVisible = true;
                 Crop_VL_Inspector.IsVisible = false;
-                Volume_SL.Value = ((AudioClip)selected).Volume;
+                Mute_VL_Inspector.IsVisible = true;
             }
         }
         #endregion
