@@ -35,8 +35,8 @@ namespace VideoEditorApp
 
         private bool deleteImportsMode = false;
 
-        private double _startX;
-        private bool _isDragging;
+        private double startX;
+        private bool isDragging;
 
 
         public MainPage()
@@ -841,6 +841,7 @@ namespace VideoEditorApp
         }
         #endregion
 
+        #region Playhead
         private void OnPlayheadPanUpdated(object sender, PanUpdatedEventArgs e)
         {
             double maxTranslationX = Timeline_AL.Width - Playhead.Width;
@@ -849,12 +850,12 @@ namespace VideoEditorApp
             switch (e.StatusType)
             {
                 case GestureStatus.Started:
-                    _isDragging = true;
-                    _startX = Playhead.TranslationX; 
+                    isDragging = true;
+                    startX = Playhead.TranslationX; 
                     break;
 
                 case GestureStatus.Running:
-                    double targetX = _startX + e.TotalX;
+                    double targetX = startX + e.TotalX;
 
                     Playhead.TranslationX = Math.Clamp(targetX, 0, maxTranslationX);
 
@@ -864,7 +865,7 @@ namespace VideoEditorApp
 
                 case GestureStatus.Completed:
                 case GestureStatus.Canceled:
-                    _isDragging = false;
+                    isDragging = false;
                     break;
             }    
         }
@@ -880,7 +881,7 @@ namespace VideoEditorApp
 
         public void SyncPlayheadtoTime(TimeSpan currentPosition, TimeSpan totalDuration)
         {
-            if (_isDragging || totalDuration <= TimeSpan.Zero) return;
+            if (isDragging || totalDuration <= TimeSpan.Zero) return;
 
             double maxTranslationX = Timeline_AL.Width - Playhead.Width;
             if (maxTranslationX <= 0) return;
@@ -888,5 +889,6 @@ namespace VideoEditorApp
             double progress = Math.Clamp(currentPosition.TotalMilliseconds / totalDuration.TotalMilliseconds, 0, 1);
             Playhead.TranslationX = progress * maxTranslationX; 
         }
+        #endregion
     }
 }
