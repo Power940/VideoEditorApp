@@ -164,6 +164,7 @@ namespace VideoEditorApp
                             {
                                 selected = null;
                                 UpdateTimelineClipDisplay();
+                                UpdateInspector();
                                 break;
                             }
                         }
