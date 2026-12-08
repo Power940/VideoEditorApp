@@ -193,8 +193,9 @@
                          BackgroundColor="#44666666"/>
 
                 <Grid x:Name="Playhead"
-                      AbsoluteLayout.LayoutBounds="0, 0, 24, 1"
-                      AbsoluteLayout.LayoutFlags="HeightProportional">
+                      AbsoluteLayout.LayoutBounds="-12, 0, 24, 1"
+                      AbsoluteLayout.LayoutFlags="HeightProportional"
+                      ZIndex="1">
                     
                     <Grid.GestureRecognizers>
                         <PanGestureRecognizer PanUpdated="OnPlayheadPanUpdated" />
