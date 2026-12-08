@@ -11,7 +11,6 @@ using System.Collections.ObjectModel;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Input;
 using WinKeys = System.Windows.Forms.Keys;
-using Windows.Media.PlayTo;
 
 
 namespace VideoEditorApp
@@ -865,6 +864,7 @@ namespace VideoEditorApp
                 UpdateInspector();
             }
         }
+        #endregion
 
         #region Playhead
         private void OnPlayheadPanUpdated(object sender, PanUpdatedEventArgs e)
@@ -913,5 +913,6 @@ namespace VideoEditorApp
             double progress = Math.Clamp(currentPosition.TotalMilliseconds / totalDuration.TotalMilliseconds, 0, 1);
             Playhead.TranslationX = progress * maxTranslationX; 
         }
+        #endregion
     }
 }
