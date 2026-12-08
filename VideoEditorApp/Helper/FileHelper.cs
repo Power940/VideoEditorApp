@@ -1,4 +1,11 @@
-﻿namespace VideoEditorApp.Helper
+﻿using FFMpegCore;
+using FFMpegCore.Enums;
+
+using Windows.Storage;
+using Windows.Storage.Pickers;
+using WinRT.Interop;
+
+namespace VideoEditorApp.Helper
 {
     public static class FileHelper
     {
@@ -60,6 +67,31 @@
                 return safeReturn;
             }
             catch (Exception) { }
+
+            return null;
+        }
+
+        public static async Task<string?> PickMp4SavePathAsync(string suggestedFileName = "ExportedVideo")
+        {
+            var savePicker = new FileSavePicker
+            {
+                SuggestedStartLocation = PickerLocationId.VideosLibrary,
+                SuggestedFileName = suggestedFileName
+            };
+            savePicker.FileTypeChoices.Add("MP4 Video", new List<string> { ".mp4" });
+
+            var window = Application.Current?.Windows.FirstOrDefault()?.Handler?.PlatformView as Microsoft.UI.Xaml.Window;
+            if (window is null) return null;
+
+            var hwnd = WindowNative.GetWindowHandle(window);
+            InitializeWithWindow.Initialize(savePicker, hwnd);
+
+            StorageFile file = await savePicker.PickSaveFileAsync();
+            
+            if (file is null) { return null; }
+
+            string extension = Path.GetExtension(file.Name);
+            if (extension != String.Empty && extension == ".mp4") { return file.Path; }
 
             return null;
         }
