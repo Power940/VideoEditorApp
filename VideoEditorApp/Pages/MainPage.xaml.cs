@@ -1,5 +1,4 @@
 ﻿// Third Party
-using FFMpegCore;
 using Gma.System.MouseKeyHook;
 
 // Local Namesapces
@@ -21,7 +20,7 @@ namespace VideoEditorApp
         private readonly IKeyboardMouseEvents localHook = Hook.AppEvents();
 
         private readonly ObservableCollection<ImportedMediaItemDisplay> ImportedMedia = [];
-        private readonly TimelineTrack[] TimelineTracks = [new(true), new(true), new(true), new(false), new(false), new(false)];
+        private TimelineTrack[] TimelineTracks = [new(true), new(true), new(true), new(false), new(false), new(false)];
         private readonly HashSet<WinKeys> HeldKeys = [];
         private readonly BoxView[] ticks = new BoxView[500];
         private readonly Border[] clips = new Border[150];
@@ -34,9 +33,8 @@ namespace VideoEditorApp
         private TimeSpan timeRulerTickToTime = TimeSpan.FromSeconds(1);
 
         private bool deleteImportsMode = false;
-
-        private double _startX;
-        private bool _isDragging;
+        private double startX = 0;
+        private bool isDragging = false;
 
 
         public MainPage()
@@ -166,6 +164,7 @@ namespace VideoEditorApp
                             {
                                 selected = null;
                                 UpdateTimelineClipDisplay();
+                                UpdateInspector();
                                 break;
                             }
                         }
@@ -391,6 +390,30 @@ namespace VideoEditorApp
                 ImportedMediaCollection_CV.SelectionMode = SelectionMode.Single;
             }
         }
+
+        private void Export_BTN_Clicked(object? sender, EventArgs e)
+        {
+            bool validTimeline = false;
+            foreach(TimelineTrack track in TimelineTracks)
+            {
+                if (track.TimelineClips.Count > 0) 
+                { 
+                    validTimeline = true; break; 
+                }
+            }
+            if (!validTimeline)
+            {
+                return;
+            }
+            
+            //TODO Add Export
+        }
+
+        private void ResetTimeline_BTN_Clicked(object? sender, EventArgs e)
+        {
+            TimelineTracks = [new(true), new(true), new(true), new(false), new(false), new(false)];
+            UpdateTimelineClipDisplay();
+        }
         #endregion
 
         #region MediaPreviewButtonsAndSupport
@@ -466,22 +489,48 @@ namespace VideoEditorApp
             {
                 Volume_VL_Inspector.IsVisible = false;
                 Crop_VL_Inspector.IsVisible = false;
+                Mute_VL_Inspector.IsVisible = false;
+                TrimStart_VL_Inspector.IsVisible = false;
                 return;
             }
 
             Inspector_VL.BindingContext = selected;
 
+            TrimStart_VL_Inspector.IsVisible = true;
+
             if (selected is VideoClip)
             {
                 Volume_VL_Inspector.IsVisible = false;
                 Crop_VL_Inspector.IsVisible = true;
+                Mute_VL_Inspector.IsVisible = false;
             }
             else
             {
                 Volume_VL_Inspector.IsVisible = true;
                 Crop_VL_Inspector.IsVisible = false;
-                Volume_SL.Value = ((AudioClip)selected).Volume;
+                Mute_VL_Inspector.IsVisible = true;
             }
+        }
+
+        private void TrimStart_ENT_Unfocused(object sender, FocusEventArgs e)
+        {
+            if (selected is null) { return; }
+            MAUIElementHelper.TimeType_ENT_Unfocused((Entry)sender);
+        }
+        private void TrimEnd_ENT_Unfocused(object sender, FocusEventArgs e)
+        {
+            if (selected is null) { return; }
+            MAUIElementHelper.TimeType_ENT_Unfocused((Entry)sender);
+        }
+        private void TimelineStart_ENT_Unfocused(object sender, FocusEventArgs e)
+        {
+            if (selected is null) { return; }
+            MAUIElementHelper.TimeType_ENT_Unfocused((Entry)sender);
+        }
+        private void TimelineEnd_ENT_Unfocused(object sender, FocusEventArgs e)
+        {
+            if (selected is null) { return; }
+            MAUIElementHelper.TimeType_ENT_Unfocused((Entry)sender);
         }
         #endregion
 
@@ -815,6 +864,7 @@ namespace VideoEditorApp
             }
         }
 
+        #region Playhead
         private void OnPlayheadPanUpdated(object sender, PanUpdatedEventArgs e)
         {
             double maxTranslationX = Timeline_AL.Width - Playhead.Width;
@@ -823,12 +873,12 @@ namespace VideoEditorApp
             switch (e.StatusType)
             {
                 case GestureStatus.Started:
-                    _isDragging = true;
-                    _startX = Playhead.TranslationX; 
+                    isDragging = true;
+                    startX = Playhead.TranslationX; 
                     break;
 
                 case GestureStatus.Running:
-                    double targetX = _startX + e.TotalX;
+                    double targetX = startX + e.TotalX;
 
                     Playhead.TranslationX = Math.Clamp(targetX, 0, maxTranslationX);
 
@@ -838,7 +888,7 @@ namespace VideoEditorApp
 
                 case GestureStatus.Completed:
                 case GestureStatus.Canceled:
-                    _isDragging = false;
+                    isDragging = false;
                     break;
             }    
         }
@@ -854,7 +904,7 @@ namespace VideoEditorApp
  
         public void SyncPlayheadtoTime(TimeSpan currentPosition, TimeSpan totalDuration)
         {
-            if (_isDragging || totalDuration <= TimeSpan.Zero) return;
+            if (isDragging || totalDuration <= TimeSpan.Zero) return;
 
             double maxTranslationX = Timeline_AL.Width - Playhead.Width;
             if (maxTranslationX <= 0) return;
@@ -862,6 +912,5 @@ namespace VideoEditorApp
             double progress = Math.Clamp(currentPosition.TotalMilliseconds / totalDuration.TotalMilliseconds, 0, 1);
             Playhead.TranslationX = progress * maxTranslationX; 
         }
-        #endregion
     }
 }

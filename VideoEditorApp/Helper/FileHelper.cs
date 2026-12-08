@@ -1,9 +1,5 @@
 ﻿using FFMpegCore;
 using FFMpegCore.Enums;
-using Windows.Storage;
-
-using Windows.Storage.Pickers;
-using WinRT.Interop;
 
 namespace VideoEditorApp.Helper
 {
