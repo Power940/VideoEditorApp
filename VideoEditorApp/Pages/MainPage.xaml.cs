@@ -11,6 +11,7 @@ using System.Collections.ObjectModel;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Input;
 using WinKeys = System.Windows.Forms.Keys;
+using Windows.Media.PlayTo;
 
 
 namespace VideoEditorApp
@@ -307,7 +308,7 @@ namespace VideoEditorApp
             if (FFmpegHelper.GetRawVideoAudioData(file.FullPath).AudioStreams.Count == 0) { folderPathAudio = null; }
             if (Directory.Exists(folderPathVideo)) { Directory.Delete(folderPathVideo, true); }
             if (Directory.Exists(folderPathAudio)) { Directory.Delete(folderPathAudio, true); }
-            if (folderPathVideo is not null) { Directory.CreateDirectory(folderPathVideo); FFmpegHelper.CopyVideoRemoveAudioAsync(file.FullPath, Path.Combine(folderPathVideo, "original", Path.GetExtension(file.FullPath))); }
+            if (folderPathVideo is not null) { Directory.CreateDirectory(folderPathVideo); FFmpegHelper.CopyVideoRemoveAudioAsync(file.FullPath, Path.Combine(folderPathVideo, $"original{Path.GetExtension(file.FullPath)}")); }
             if (folderPathAudio is not null) { Directory.CreateDirectory(folderPathAudio); }
 
             await FFmpegHelper.Create720pSplitVideoAudioAsync(
@@ -332,7 +333,7 @@ namespace VideoEditorApp
 
                 if (FFmpegHelper.GetRawVideoAudioData(file.FullPath).VideoStreams.Count == 0) { folderPathVideo = null; }
                 if (FFmpegHelper.GetRawVideoAudioData(file.FullPath).AudioStreams.Count == 0) { folderPathAudio = null; }
-                if (Directory.Exists(folderPathVideo)) { Directory.Delete(folderPathVideo, true); }
+                if (Directory.Exists(folderPathVideo)) { Directory.Delete(folderPathVideo, true); FFmpegHelper.CopyVideoRemoveAudioAsync(file.FullPath, Path.Combine(folderPathVideo, $"original{Path.GetExtension(file.FullPath)}")); }
                 if (Directory.Exists(folderPathAudio)) { Directory.Delete(folderPathAudio, true); }
                 if (folderPathVideo is not null) { Directory.CreateDirectory(folderPathVideo); }
                 if (folderPathAudio is not null) { Directory.CreateDirectory(folderPathAudio); }
@@ -485,6 +486,8 @@ namespace VideoEditorApp
         #region Inspector
         private void UpdateInspector()
         {
+            Inspector_VL.BindingContext = selected;
+
             if (selected == null)
             {
                 Volume_VL_Inspector.IsVisible = false;
@@ -492,24 +495,16 @@ namespace VideoEditorApp
                 Mute_VL_Inspector.IsVisible = false;
                 TrimStart_VL_Inspector.IsVisible = false;
                 return;
+                
             }
 
-            Inspector_VL.BindingContext = selected;
+            bool isVideo = selected is VideoClip; 
+            bool isAudio = selected is AudioClip;
 
-            TrimStart_VL_Inspector.IsVisible = true;
-
-            if (selected is VideoClip)
-            {
-                Volume_VL_Inspector.IsVisible = false;
-                Crop_VL_Inspector.IsVisible = true;
-                Mute_VL_Inspector.IsVisible = false;
-            }
-            else
-            {
-                Volume_VL_Inspector.IsVisible = true;
-                Crop_VL_Inspector.IsVisible = false;
-                Mute_VL_Inspector.IsVisible = true;
-            }
+            Crop_VL_Inspector.IsVisible = isVideo;
+            Volume_VL_Inspector.IsVisible = isAudio;
+            Mute_VL_Inspector.IsVisible = isAudio; 
+            TrimStart_VL_Inspector.IsVisible = isVideo || isAudio; 
         }
 
         private void TrimStart_ENT_Unfocused(object sender, FocusEventArgs e)
