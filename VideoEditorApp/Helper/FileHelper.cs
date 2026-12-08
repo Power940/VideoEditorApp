@@ -1,7 +1,4 @@
-﻿using FFMpegCore;
-using FFMpegCore.Enums;
-
-namespace VideoEditorApp.Helper
+﻿namespace VideoEditorApp.Helper
 {
     public static class FileHelper
     {

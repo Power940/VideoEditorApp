@@ -115,6 +115,35 @@
                             HorizontalOptions="Start"
                             Margin="25, 5"/>
                 </VerticalStackLayout>
+                <VerticalStackLayout x:Name="TrimStart_VL_Inspector" IsVisible="False">
+                    <Label Text="Trim Start"
+                           FontSize="18"
+                           Margin="15, 5"/>
+                    <Entry Text="00:00:00.000"
+                           FontSize="18"
+                           Unfocused="TrimStart_ENT_Unfocused"/>
+
+                    <Label Text="Trim End"
+                           FontSize="18"
+                           Margin="15, 5"/>
+                    <Entry Text="00:00:00.000"
+                           FontSize="18"
+                           Unfocused="TrimEnd_ENT_Unfocused"/>
+
+                    <Label Text="Timeline Start"
+                           FontSize="18"
+                           Margin="15, 5"/>
+                    <Entry Text="00:00:00.000"
+                           FontSize="18"
+                           Unfocused="TimelineStart_ENT_Unfocused"/>
+
+                    <Label Text="Timeline End"
+                           FontSize="18"
+                           Margin="15, 5"/>
+                    <Entry Text="00:00:00.000"
+                           FontSize="18"
+                           Unfocused="TimelineEnd_ENT_Unfocused"/>
+                </VerticalStackLayout>
             </VerticalStackLayout>
         </Border>
 
