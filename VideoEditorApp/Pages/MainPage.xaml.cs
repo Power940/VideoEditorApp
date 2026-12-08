@@ -1,15 +1,15 @@
 ﻿// Third Party
-// MAUI / built-in C#
-using CommunityToolkit.Maui.Core;
-using FFMpegCore;
 using Gma.System.MouseKeyHook;
-using Microsoft.UI.Xaml;
-using Microsoft.UI.Xaml.Input;
-using System.Collections.ObjectModel;
+
 // Local Namesapces
 using VideoEditorApp.Data;
 using VideoEditorApp.Helper;
-using static System.Collections.Specialized.BitVector32;
+
+// MAUI / built-in C#
+using CommunityToolkit.Maui.Core;
+using System.Collections.ObjectModel;
+using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Input;
 using WinKeys = System.Windows.Forms.Keys;
 
 
