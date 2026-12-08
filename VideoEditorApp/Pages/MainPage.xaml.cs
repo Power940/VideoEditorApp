@@ -1,16 +1,15 @@
 ﻿// Third Party
+// MAUI / built-in C#
+using CommunityToolkit.Maui.Core;
 using FFMpegCore;
 using Gma.System.MouseKeyHook;
-
+using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Input;
+using System.Collections.ObjectModel;
 // Local Namesapces
 using VideoEditorApp.Data;
 using VideoEditorApp.Helper;
-
-// MAUI / built-in C#
-using CommunityToolkit.Maui.Core;
-using System.Collections.ObjectModel;
-using Microsoft.UI.Xaml;
-using Microsoft.UI.Xaml.Input;
+using static System.Collections.Specialized.BitVector32;
 using WinKeys = System.Windows.Forms.Keys;
 
 
@@ -34,9 +33,8 @@ namespace VideoEditorApp
         private TimeSpan timeRulerTickToTime = TimeSpan.FromSeconds(1);
 
         private bool deleteImportsMode = false;
-
-        private double startX;
-        private bool isDragging;
+        private double startX = 0;
+        private bool isDragging = false;
 
 
         public MainPage()
@@ -490,10 +488,14 @@ namespace VideoEditorApp
             {
                 Volume_VL_Inspector.IsVisible = false;
                 Crop_VL_Inspector.IsVisible = false;
+                Mute_VL_Inspector.IsVisible = false;
+                TrimStart_VL_Inspector.IsVisible = false;
                 return;
             }
 
             Inspector_VL.BindingContext = selected;
+
+            TrimStart_VL_Inspector.IsVisible = true;
 
             if (selected is VideoClip)
             {
@@ -507,6 +509,27 @@ namespace VideoEditorApp
                 Crop_VL_Inspector.IsVisible = false;
                 Mute_VL_Inspector.IsVisible = true;
             }
+        }
+
+        private void TrimStart_ENT_Unfocused(object sender, FocusEventArgs e)
+        {
+            if (selected is null) { return; }
+            MAUIElementHelper.TimeType_ENT_Unfocused((Entry)sender);
+        }
+        private void TrimEnd_ENT_Unfocused(object sender, FocusEventArgs e)
+        {
+            if (selected is null) { return; }
+            MAUIElementHelper.TimeType_ENT_Unfocused((Entry)sender);
+        }
+        private void TimelineStart_ENT_Unfocused(object sender, FocusEventArgs e)
+        {
+            if (selected is null) { return; }
+            MAUIElementHelper.TimeType_ENT_Unfocused((Entry)sender);
+        }
+        private void TimelineEnd_ENT_Unfocused(object sender, FocusEventArgs e)
+        {
+            if (selected is null) { return; }
+            MAUIElementHelper.TimeType_ENT_Unfocused((Entry)sender);
         }
         #endregion
 
@@ -890,5 +913,6 @@ namespace VideoEditorApp
             Playhead.TranslationX = progress * maxTranslationX; 
         }
         #endregion
+
     }
 }
