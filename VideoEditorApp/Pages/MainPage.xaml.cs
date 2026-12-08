@@ -307,7 +307,7 @@ namespace VideoEditorApp
             if (FFmpegHelper.GetRawVideoAudioData(file.FullPath).AudioStreams.Count == 0) { folderPathAudio = null; }
             if (Directory.Exists(folderPathVideo)) { Directory.Delete(folderPathVideo, true); }
             if (Directory.Exists(folderPathAudio)) { Directory.Delete(folderPathAudio, true); }
-            if (folderPathVideo is not null) { Directory.CreateDirectory(folderPathVideo); FFmpegHelper.CopyVideoRemoveAudioAsync(file.FullPath, Path.Combine(folderPathVideo, "original", Path.GetExtension(file.FullPath))); }
+            if (folderPathVideo is not null) { Directory.CreateDirectory(folderPathVideo); FFmpegHelper.CopyVideoRemoveAudioAsync(file.FullPath, Path.Combine(folderPathVideo, $"original{Path.GetExtension(file.FullPath)}")); }
             if (folderPathAudio is not null) { Directory.CreateDirectory(folderPathAudio); }
 
             await FFmpegHelper.Create720pSplitVideoAudioAsync(
@@ -334,7 +334,7 @@ namespace VideoEditorApp
                 if (FFmpegHelper.GetRawVideoAudioData(file.FullPath).AudioStreams.Count == 0) { folderPathAudio = null; }
                 if (Directory.Exists(folderPathVideo)) { Directory.Delete(folderPathVideo, true); }
                 if (Directory.Exists(folderPathAudio)) { Directory.Delete(folderPathAudio, true); }
-                if (folderPathVideo is not null) { Directory.CreateDirectory(folderPathVideo); }
+                if (folderPathVideo is not null) { Directory.CreateDirectory(folderPathVideo); FFmpegHelper.CopyVideoRemoveAudioAsync(file.FullPath, Path.Combine(folderPathVideo, $"original{Path.GetExtension(file.FullPath)}")); }
                 if (folderPathAudio is not null) { Directory.CreateDirectory(folderPathAudio); }
 
                 await FFmpegHelper.Create720pSplitVideoAudioAsync(
@@ -413,6 +413,8 @@ namespace VideoEditorApp
         {
             TimelineTracks = [new(true), new(true), new(true), new(false), new(false), new(false)];
             UpdateTimelineClipDisplay();
+            selected = null;
+            UpdateInspector();
         }
         #endregion
 
