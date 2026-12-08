@@ -814,7 +814,6 @@ namespace VideoEditorApp
                 UpdateInspector();
             }
         }
-        #endregion
 
         private void OnPlayheadPanUpdated(object sender, PanUpdatedEventArgs e)
         {
@@ -852,7 +851,7 @@ namespace VideoEditorApp
                 MediaPreview_ME.SeekTo(newTime);
             }
         }
-
+ 
         public void SyncPlayheadtoTime(TimeSpan currentPosition, TimeSpan totalDuration)
         {
             if (_isDragging || totalDuration <= TimeSpan.Zero) return;
@@ -863,5 +862,6 @@ namespace VideoEditorApp
             double progress = Math.Clamp(currentPosition.TotalMilliseconds / totalDuration.TotalMilliseconds, 0, 1);
             Playhead.TranslationX = progress * maxTranslationX; 
         }
+        #endregion
     }
 }
