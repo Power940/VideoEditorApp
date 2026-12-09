@@ -140,6 +140,8 @@ namespace VideoEditorApp.Helper
             {
                 foreach (AudioClip clip in track.TimelineClips)
                 {
+                    if (clip.IsMuted || clip.Volume == 0.0f) { continue; }
+
                     inputFiles.Add(Path.Combine(clip.MediaSource.FolderPath, "clip.wav"));
 
                     audioItems.Add(new AudioItem
@@ -223,10 +225,10 @@ namespace VideoEditorApp.Helper
                     VideoClip clip = item.Clip;
                     if (clip.TrimDuration.TotalSeconds <= 0) { continue; }
 
-                    double srcCropX = Math.Clamp(clip.SrcCrop.X, 0, 0.99999);
-                    double srcCropY = Math.Clamp(clip.SrcCrop.Y, 0, 0.99999);
-                    double srcCropW = Math.Clamp(clip.SrcCrop.Width, 0.001, 1 - srcCropX);
-                    double srcCropH = Math.Clamp(clip.SrcCrop.Height, 0.001, 1 - srcCropY);
+                    double srcCropX = 0.0;//Math.Clamp(clip.SrcCrop.X, 0, 0.99999);
+                    double srcCropY = 0.0;//Math.Clamp(clip.SrcCrop.Y, 0, 0.99999);
+                    double srcCropW = 1.0;//Math.Clamp(clip.SrcCrop.Width, 0.001, 1 - srcCropX);
+                    double srcCropH = 1.0;//Math.Clamp(clip.SrcCrop.Height, 0.001, 1 - srcCropY);
                     string clipLabel = $"vclip{clipIndex}";
                     string outputLabel = $"vcomp{clipIndex}";
 

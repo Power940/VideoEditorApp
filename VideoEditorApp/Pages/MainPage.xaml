@@ -92,44 +92,56 @@
                     <VerticalStackLayout x:Name="Crop_VL_Inspector" IsVisible="False" HorizontalOptions="Fill">
                         <Label Text="Crop" FontSize="18" Margin="15, 5"/>
 
-                        <Grid ColumnDefinitions="*,*,*" RowDefinitions="*,*,*,*" ColumnSpacing="15" Margin="30, 5">
+                        <Grid ColumnDefinitions="*,*,*" RowDefinitions="*,*,*,*,*" ColumnSpacing="15" Margin="30, 5">
 
                             <Label Grid.Column="0" Grid.Row="0" Text="Source" FontSize="16"/>
 
-                            <Slider Grid.Column="1" Grid.Row="0"
+                            <Slider x:Name="Crop_SourceX_S"
+                                    Grid.Column="1" Grid.Row="0"
                                     Minimum="0" Maximum="1"
                                     HorizontalOptions="Fill"/>
 
-                            <Slider Grid.Column="2" Grid.Row="0"
+                            <Slider x:Name="Crop_SourceW_S"
+                                    Grid.Column="2" Grid.Row="0"
+                                    Minimum="0" Maximum="1"
+                                    HorizontalOptions="Fill"
+                                    FlowDirection="RightToLeft"/>
+
+                            <Slider x:Name="Crop_SourceY_S"
+                                    Grid.Column="1" Grid.Row="1"
                                     Minimum="0" Maximum="1"
                                     HorizontalOptions="Fill"/>
 
-                            <Slider Grid.Column="1" Grid.Row="1"
+                            <Slider x:Name="Crop_SourceH_S"
+                                    Grid.Column="2" Grid.Row="1"
                                     Minimum="0" Maximum="1"
-                                    HorizontalOptions="Fill"/>
-
-                            <Slider Grid.Column="2" Grid.Row="1"
-                                    Minimum="0" Maximum="1"
-                                    HorizontalOptions="Fill"/>
+                                    HorizontalOptions="Fill"
+                                    FlowDirection="RightToLeft"/>
 
                             
                             <Label Grid.Column="0" Grid.Row="2" Text="Placement" FontSize="16"/>
 
-                            <Slider Grid.Column="1" Grid.Row="2"
+                            <Slider x:Name="Crop_PlaceX_S"
+                                    Grid.Column="1" Grid.Row="2"
                                     Minimum="0" Maximum="1"
                                     HorizontalOptions="Fill"/>
 
-                            <Slider Grid.Column="2" Grid.Row="2"
+                            <Slider x:Name="Crop_PlaceW_S"
+                                    Grid.Column="2" Grid.Row="2"
+                                    Minimum="0" Maximum="1"
+                                    HorizontalOptions="Fill"
+                                    FlowDirection="RightToLeft"/>
+
+                            <Slider x:Name="Crop_PlaceY_S"
+                                    Grid.Column="1" Grid.Row="3"
                                     Minimum="0" Maximum="1"
                                     HorizontalOptions="Fill"/>
 
-                            <Slider Grid.Column="1" Grid.Row="3"
+                            <Slider x:Name="Crop_PlaceH_S"
+                                    Grid.Column="2" Grid.Row="3"
                                     Minimum="0" Maximum="1"
-                                    HorizontalOptions="Fill"/>
-
-                            <Slider Grid.Column="2" Grid.Row="3"
-                                    Minimum="0" Maximum="1"
-                                    HorizontalOptions="Fill"/>
+                                    HorizontalOptions="Fill"
+                                    FlowDirection="RightToLeft"/>
                         </Grid>
                     </VerticalStackLayout>
 

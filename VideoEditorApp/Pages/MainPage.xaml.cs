@@ -1,15 +1,17 @@
 ﻿// Third Party
+using Gma.System.MouseKeyHook;
+
 // MAUI / built-in C#
 using CommunityToolkit.Maui.Core;
 using CommunityToolkit.Maui.Views;
-using Gma.System.MouseKeyHook;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Input;
 using System.Collections.ObjectModel;
+using WinKeys = System.Windows.Forms.Keys;
+
 // Local Namesapces
 using VideoEditorApp.Data;
 using VideoEditorApp.Helper;
-using WinKeys = System.Windows.Forms.Keys;
 
 
 namespace VideoEditorApp
@@ -35,6 +37,7 @@ namespace VideoEditorApp
         private bool deleteImportsMode = false;
         private double playheadStartX;
         private bool draggingPlayhead;
+        private bool updatingCropSlider = false;
 
 
         public MainPage()
@@ -45,6 +48,18 @@ namespace VideoEditorApp
             SubscribeMouseKeyHook();
             Timeline_AL.HandlerChanged += Timeline_AL_HandlerChanged;
             Timeline_AL.HandlerChanging += Timeline_AL_HandlerChanging;
+
+            Crop_SourceX_S.ValueChanged += (s, e) => OnSilderValueChanged(Crop_SourceX_S, Crop_SourceW_S);
+            Crop_SourceW_S.ValueChanged += (s, e) => OnSilderValueChanged(Crop_SourceW_S, Crop_SourceX_S);
+
+            Crop_SourceY_S.ValueChanged += (s, e) => OnSilderValueChanged((Slider)s!, Crop_SourceH_S);
+            Crop_SourceH_S.ValueChanged += (s, e) => OnSilderValueChanged((Slider)s!, Crop_SourceY_S);
+
+            Crop_PlaceX_S.ValueChanged += (s, e) => OnSilderValueChanged((Slider)s!, Crop_PlaceW_S);
+            Crop_PlaceW_S.ValueChanged += (s, e) => OnSilderValueChanged((Slider)s!, Crop_PlaceX_S);
+
+            Crop_PlaceY_S.ValueChanged += (s, e) => OnSilderValueChanged((Slider)s!, Crop_PlaceH_S);
+            Crop_PlaceH_S.ValueChanged += (s, e) => OnSilderValueChanged((Slider)s!, Crop_PlaceY_S);
 
             Rect temp = MAUIElementHelper.GetBoundsRelativeToPage(Track0_BV);
             trackBounds = (temp.X, temp.Width);
@@ -369,13 +384,15 @@ namespace VideoEditorApp
             {
                 List<ImportedMediaItemDisplay> tempList = [.. ImportedMediaCollection_CV.SelectedItems.Cast<ImportedMediaItemDisplay>()];
 
+                selected = null;
+
                 if (MediaPreview_ME.Source is not null)
                 {
                     string? temp = MediaPreview_ME.Source.ToString()[6..];
                     if (temp is not null && tempList.Any(i => temp == Path.Combine(i.FolderPath, $"clip.mp4") || temp == Path.Combine(i.FolderPath, $"clip.wav")))
                     {
-                        MediaPreview_ME.Source = null;
                         MediaPreview_ME.Stop();
+                        MediaPreview_ME.Source = null;
                     }
                 }
 
@@ -385,12 +402,19 @@ namespace VideoEditorApp
                     {
                         Directory.Delete(item.FolderPath, true);
                         ImportedMedia.Remove(item);
+
+                        foreach (TimelineTrack track in TimelineTracks)
+                        {
+                            track.TimelineClips.RemoveAll(c => c.MediaSource.FolderPath == item.FolderPath);
+                        }
                     }
                     catch (Exception ex)
                     {
                         System.Diagnostics.Debug.WriteLine($"Imported media deletion failed: {ex.Message}");
                     }
                 }
+
+                UpdateTimelineClipDisplay();
 
                 ImportedMediaCollection_CV.SelectedItem = null;
                 ImportedMediaCollection_CV.SelectedItems = null;
@@ -549,6 +573,22 @@ namespace VideoEditorApp
             Mute_VL_Inspector.IsVisible = isAudio;
             Trim_VL_Inspector.IsVisible = isVideo || isAudio;
             UpdateTrimInspectorValues();
+
+            if (isVideo)
+            {
+                Rect src = ((VideoClip)selected).SrcCrop;
+                Rect des = ((VideoClip)selected).DesCrop;
+
+                Crop_SourceX_S.Value = src.X;
+                Crop_SourceW_S.Value = src.Width;
+                Crop_SourceY_S.Value = src.Y;
+                Crop_SourceH_S.Value = src.Height;
+
+                Crop_PlaceX_S.Value = des.X;
+                Crop_PlaceW_S.Value = des.Width;
+                Crop_PlaceY_S.Value = des.Y;
+                Crop_PlaceH_S.Value = des.Height;
+            }
         }
 
         private void TrimStart_ENT_Unfocused(object sender, FocusEventArgs e)
@@ -621,6 +661,68 @@ namespace VideoEditorApp
             {
                 entry.Unfocus();
             }
+        }
+
+        private void OnSilderValueChanged(Slider leader, Slider follower)
+        {
+            if (updatingCropSlider || selected is null) { return; }
+
+            updatingCropSlider = true;
+
+            if (leader.Value + follower.Value > 1.0)
+            {
+                follower.Value = 1.0 - leader.Value;
+            }
+
+            Rect src = ((VideoClip)selected!).SrcCrop;
+            Rect des = ((VideoClip)selected!).DesCrop;
+
+            if (leader == Crop_SourceX_S)
+            {
+                src.X = leader.Value;
+                src.Width = follower.Value;
+            }
+            else if (leader == Crop_SourceW_S)
+            {
+                src.X = follower.Value;
+                src.Width = leader.Value;
+            }
+            else if (leader == Crop_SourceY_S)
+            {
+                src.Y = leader.Value;
+                src.Height = follower.Value;
+            }
+            else if (leader == Crop_SourceH_S)
+            {
+                src.Y = follower.Value;
+                src.Height = leader.Value;
+            }
+
+            else if (leader == Crop_PlaceX_S)
+            {
+                des.X = leader.Value;
+                des.Width = follower.Value;
+            }
+            else if (leader == Crop_PlaceW_S)
+            {
+                des.X = follower.Value;
+                des.Width = leader.Value;
+            }
+            else if (leader == Crop_PlaceY_S)
+            {
+                des.Y = leader.Value;
+                des.Height = follower.Value;
+            }
+            else if (leader == Crop_PlaceH_S)
+            {
+                des.Y = follower.Value;
+                des.Height = leader.Value;
+            }
+
+            ((VideoClip)selected!).SrcCrop = src;
+            ((VideoClip)selected!).DesCrop = des;
+
+            updatingCropSlider = false;
         }
         #endregion
 
