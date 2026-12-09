@@ -223,14 +223,14 @@ namespace VideoEditorApp.Helper
                     VideoClip clip = item.Clip;
                     if (clip.TrimDuration.TotalSeconds <= 0) { continue; }
 
-                    double cropX = Math.Clamp(clip.Crop.X, 0, 0.99999);
-                    double cropY = Math.Clamp(clip.Crop.Y, 0, 0.99999);
-                    double cropW = Math.Clamp(clip.Crop.Width, 0.001, 1 - cropX);
-                    double cropH = Math.Clamp(clip.Crop.Height, 0.001, 1 - cropY);
+                    double srcCropX = Math.Clamp(clip.SrcCrop.X, 0, 0.99999);
+                    double srcCropY = Math.Clamp(clip.SrcCrop.Y, 0, 0.99999);
+                    double srcCropW = Math.Clamp(clip.SrcCrop.Width, 0.001, 1 - srcCropX);
+                    double srcCropH = Math.Clamp(clip.SrcCrop.Height, 0.001, 1 - srcCropY);
                     string clipLabel = $"vclip{clipIndex}";
                     string outputLabel = $"vcomp{clipIndex}";
 
-                    filters.Add($"[{item.InputIndex}:v:0]trim=start={GeneralHelper.FloatPoint8(clip.TrimStart.TotalSeconds)}:duration={GeneralHelper.FloatPoint8(clip.TrimDuration.TotalSeconds)},setpts=PTS-STARTPTS+{GeneralHelper.FloatPoint8(clip.StartPosition.TotalSeconds)}/TB,crop=trunc(iw*{GeneralHelper.FloatPoint8(cropW)}/2)*2:trunc(ih*{GeneralHelper.FloatPoint8(cropH)}/2)*2:trunc(iw*{GeneralHelper.FloatPoint8(cropX)}/2)*2:trunc(ih*{GeneralHelper.FloatPoint8(cropY)}/2)*2,scale={width}:{height},setsar=1,fps={fps}[{clipLabel}]");
+                    filters.Add($"[{item.InputIndex}:v:0]trim=start={GeneralHelper.FloatPoint8(clip.TrimStart.TotalSeconds)}:duration={GeneralHelper.FloatPoint8(clip.TrimDuration.TotalSeconds)},setpts=PTS-STARTPTS+{GeneralHelper.FloatPoint8(clip.StartPosition.TotalSeconds)}/TB,crop=trunc(iw*{GeneralHelper.FloatPoint8(srcCropW)}/2)*2:trunc(ih*{GeneralHelper.FloatPoint8(srcCropH)}/2)*2:trunc(iw*{GeneralHelper.FloatPoint8(srcCropX)}/2)*2:trunc(ih*{GeneralHelper.FloatPoint8(srcCropY)}/2)*2,scale={width}:{height},setsar=1,fps={fps}[{clipLabel}]");
                     filters.Add($"[{currentVideo}][{clipLabel}]overlay=0:0:eof_action=pass:repeatlast=0:enable='between(t,{GeneralHelper.FloatPoint8(clip.StartPosition.TotalSeconds)},{GeneralHelper.FloatPoint8(clip.EndPosition.TotalSeconds)})'[{outputLabel}]");
 
                     currentVideo = outputLabel;

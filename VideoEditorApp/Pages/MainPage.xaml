@@ -64,93 +64,80 @@
         <!-- Inspector Window -->
         <Border Grid.Row="1" Grid.Column="2"
                 Stroke="Black">
-            <VerticalStackLayout x:Name="Inspector_VL"
-                                 HorizontalOptions="Fill">
-                <Label Text="Properties"
-                       FontSize="24"
-                       Margin="10, 5"/>
-                <BoxView HeightRequest="1" 
-                         Color="#44666666"
-                         HorizontalOptions="Fill"/>
-                <VerticalStackLayout x:Name="Volume_VL_Inspector" IsVisible="False">
-                    <Label Text="Volume"
-                           FontSize="18"
-                           Margin="15, 5"/>
-                    <Slider x:Name="Volume_SL"
+            <ScrollView x:Name="Inspector_VL"
+                        HorizontalOptions="Fill">
+                
+                <VerticalStackLayout>
+                    <Label Text="Properties" FontSize="24" Margin="10, 5"/>
+                    <BoxView HeightRequest="1" Color="#44666666" HorizontalOptions="Fill"/>
+
+                    <VerticalStackLayout x:Name="Volume_VL_Inspector" IsVisible="False">
+                        <Label Text="Volume" FontSize="18" Margin="15, 5"/>
+                        <Slider x:Name="Volume_SL"
                             Minimum="0" Maximum="1"
                             WidthRequest="160"
                             HorizontalOptions="Start"
                             Margin="15, 5"
                             Value="{Binding Path=Volume, Mode=TwoWay}"/>
-                </VerticalStackLayout>
-                <VerticalStackLayout x:Name="Mute_VL_Inspector" IsVisible="False">
-                    <Label Text="Mute"
-                        FontSize="18"
-                        Margin="15, 5"/>
-                    <CheckBox x:Name="Mute_CB"
-                        HorizontalOptions="Start"
-                        Margin="15, 5"
-                        IsChecked="{Binding Path=IsMuted, Mode=TwoWay}"/>
-                </VerticalStackLayout>
-                <VerticalStackLayout x:Name="Crop_VL_Inspector" IsVisible="False">
-                    <Label Text="Crop"
-                           FontSize="18"
-                           Margin="15, 5"/>
-                    <BoxView HeightRequest="1" 
-                             Color="#44666666"
-                             HorizontalOptions="Fill"
-                             Margin="15, 0"/>
-                    <Slider Minimum="0" Maximum="1"
-                            WidthRequest="160"
-                            HorizontalOptions="Start"
-                            Margin="25, 5"/>
-                    <Slider Minimum="0" Maximum="1"
-                            WidthRequest="160"
-                            HorizontalOptions="Start"
-                            Margin="25, 5"/>
-                    <Slider Minimum="0" Maximum="1"
-                            WidthRequest="160"
-                            HorizontalOptions="Start"
-                            Margin="25, 5"/>
-                    <Slider Minimum="0" Maximum="1"
-                            WidthRequest="160"
-                            HorizontalOptions="Start"
-                            Margin="25, 5"/>
-                </VerticalStackLayout>
-                <VerticalStackLayout x:Name="Trim_VL_Inspector" IsVisible="False">
-                    <Label Text="Trim Start"
-                           FontSize="18"
-                           Margin="15, 5"/>
-                    <Entry x:Name="TrimStart_ENT"
-                           Text="00:00:00.000"
-                           FontSize="18"
-                           Unfocused="TrimStart_ENT_Unfocused"/>
+                    </VerticalStackLayout>
 
-                    <Label Text="Trim End"
-                           FontSize="18"
-                           Margin="15, 5"/>
-                    <Entry x:Name="TrimEnd_ENT"
-                           Text="00:00:00.000"
-                           FontSize="18"
-                           Unfocused="TrimEnd_ENT_Unfocused"/>
+                    <VerticalStackLayout x:Name="Mute_VL_Inspector" IsVisible="False">
+                        <Label Text="Mute" FontSize="18" Margin="15, 5"/>
+                        <CheckBox x:Name="Mute_CB"
+                                  HorizontalOptions="Start"
+                                  Margin="15, 5"
+                                  IsChecked="{Binding Path=IsMuted, Mode=TwoWay}"/>
+                    </VerticalStackLayout>
 
-                    <Label Text="Timeline Start"
-                           FontSize="18"
-                           Margin="15, 5"/>
-                    <Entry x:Name="TrimTimelineStart_ENT"
-                           Text="00:00:00.000"
-                           FontSize="18"
-                           Unfocused="TimelineStart_ENT_Unfocused"/>
+                    <VerticalStackLayout x:Name="Crop_VL_Inspector" IsVisible="False">
+                        <Label Text="Crop" FontSize="18" Margin="15, 5"/>
+                        <Slider Minimum="0" Maximum="1"
+                                WidthRequest="160"
+                                HorizontalOptions="Start"
+                                Margin="25, 5"/>
+                        <Slider Minimum="0" Maximum="1"
+                                WidthRequest="160"
+                                HorizontalOptions="Start"
+                                Margin="25, 5"/>
+                        <Slider Minimum="0" Maximum="1"
+                                WidthRequest="160"
+                                HorizontalOptions="Start"
+                                Margin="25, 5"/>
+                        <Slider Minimum="0" Maximum="1"
+                                WidthRequest="160"
+                                HorizontalOptions="Start"
+                                Margin="25, 5"/>
+                    </VerticalStackLayout>
 
-                    <Label Text="Timeline End"
-                           FontSize="18"
-                           Margin="15, 5"/>
-                    <Entry x:Name="TrimTimelineEnd_ENT"
-                           Text="00:00:00.000"
-                           FontSize="18"
-                           Unfocused="TimelineEnd_ENT_Unfocused"/>
+                    <VerticalStackLayout x:Name="Trim_VL_Inspector" IsVisible="False">
+                        <Label Text="Trim Start" FontSize="18" Margin="15, 5"/>
+                        <Entry x:Name="TrimStart_ENT"
+                               Text="00:00:00.000"
+                               FontSize="18"
+                               Unfocused="TrimStart_ENT_Unfocused"/>
+
+                        <Label Text="Trim End" FontSize="18" Margin="15, 5"/>
+                        <Entry x:Name="TrimEnd_ENT"
+                               Text="00:00:00.000"
+                               FontSize="18"
+                               Unfocused="TrimEnd_ENT_Unfocused"/>
+
+                        <Label Text="Timeline Start" FontSize="18" Margin="15, 5"/>
+                        <Entry x:Name="TrimTimelineStart_ENT"
+                               Text="00:00:00.000"
+                               FontSize="18"
+                               Unfocused="TimelineStart_ENT_Unfocused"/>
+
+                        <Label Text="Timeline End" FontSize="18" Margin="15, 5"/>
+                        <Entry x:Name="TrimTimelineEnd_ENT"
+                               Text="00:00:00.000"
+                               FontSize="18"
+                               Unfocused="TimelineEnd_ENT_Unfocused"/>
+                    </VerticalStackLayout>
+
                 </VerticalStackLayout>
-            </VerticalStackLayout>
+
+            </ScrollView>
         </Border>
 
         <!-- Timeline Window -->

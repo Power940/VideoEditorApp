@@ -36,6 +36,7 @@ namespace VideoEditorApp
         private double playheadStartX;
         private bool draggingPlayhead;
 
+
         public MainPage()
         {
             InitializeComponent();
@@ -84,6 +85,7 @@ namespace VideoEditorApp
                 MainThread.BeginInvokeOnMainThread(() => { Progress_PB.Progress = percentage / 100.0; });
             });
         }
+
 
         #region MouseKeyHook
         public void SubscribeMouseKeyHook()
