@@ -33,9 +33,10 @@ namespace VideoEditorApp
         private TimeSpan timeRulerTickToTime = TimeSpan.FromSeconds(1);
 
         private bool deleteImportsMode = false;
-        private double startX = 0;
-        private bool isDragging = false;
 
+        private double playheadStartX;
+        private bool draggingPlayhead;
+        private TimeSpan playheadTimePosition = TimeSpan.Zero;
 
         public MainPage()
         {
@@ -332,7 +333,7 @@ namespace VideoEditorApp
 
                 if (FFmpegHelper.GetRawVideoAudioData(file.FullPath).VideoStreams.Count == 0) { folderPathVideo = null; }
                 if (FFmpegHelper.GetRawVideoAudioData(file.FullPath).AudioStreams.Count == 0) { folderPathAudio = null; }
-                if (Directory.Exists(folderPathVideo)) { Directory.Delete(folderPathVideo, true); }
+                if (Directory.Exists(folderPathVideo)) { Directory.Delete(folderPathVideo, true); FFmpegHelper.CopyVideoRemoveAudioAsync(file.FullPath, Path.Combine(folderPathVideo, $"original{Path.GetExtension(file.FullPath)}")); }
                 if (Directory.Exists(folderPathAudio)) { Directory.Delete(folderPathAudio, true); }
                 if (folderPathVideo is not null) { Directory.CreateDirectory(folderPathVideo); FFmpegHelper.CopyVideoRemoveAudioAsync(file.FullPath, Path.Combine(folderPathVideo, $"original{Path.GetExtension(file.FullPath)}")); }
                 if (folderPathAudio is not null) { Directory.CreateDirectory(folderPathAudio); }
@@ -487,6 +488,8 @@ namespace VideoEditorApp
         #region Inspector
         private void UpdateInspector()
         {
+            Inspector_VL.BindingContext = selected;
+
             if (selected == null)
             {
                 Volume_VL_Inspector.IsVisible = false;
@@ -494,24 +497,16 @@ namespace VideoEditorApp
                 Mute_VL_Inspector.IsVisible = false;
                 TrimStart_VL_Inspector.IsVisible = false;
                 return;
+                
             }
 
-            Inspector_VL.BindingContext = selected;
+            bool isVideo = selected is VideoClip; 
+            bool isAudio = selected is AudioClip;
 
-            TrimStart_VL_Inspector.IsVisible = true;
-
-            if (selected is VideoClip)
-            {
-                Volume_VL_Inspector.IsVisible = false;
-                Crop_VL_Inspector.IsVisible = true;
-                Mute_VL_Inspector.IsVisible = false;
-            }
-            else
-            {
-                Volume_VL_Inspector.IsVisible = true;
-                Crop_VL_Inspector.IsVisible = false;
-                Mute_VL_Inspector.IsVisible = true;
-            }
+            Crop_VL_Inspector.IsVisible = isVideo;
+            Volume_VL_Inspector.IsVisible = isAudio;
+            Mute_VL_Inspector.IsVisible = isAudio; 
+            TrimStart_VL_Inspector.IsVisible = isVideo || isAudio; 
         }
 
         private void TrimStart_ENT_Unfocused(object sender, FocusEventArgs e)
@@ -568,6 +563,8 @@ namespace VideoEditorApp
             {
                 ticks[i].IsVisible = false;
             }
+
+            Playhead.TranslationX = GeneralHelper.MapFromTimeSpan(playheadTimePosition, trackStart, trackEnd, trackBounds.Item1, trackBounds.Item2);
         }
 
         public void UpdateTimelineClipDisplay()
@@ -870,44 +867,43 @@ namespace VideoEditorApp
         #region Playhead
         private void OnPlayheadPanUpdated(object sender, PanUpdatedEventArgs e)
         {
-            double maxTranslationX = Timeline_AL.Width - Playhead.Width;
-            if (maxTranslationX <= 0) return;
+            double maxTranslationX = Timeline_AL.Width;
+            if (maxTranslationX < 0) return;
 
             switch (e.StatusType)
             {
                 case GestureStatus.Started:
-                    isDragging = true;
-                    startX = Playhead.TranslationX; 
+                    draggingPlayhead = true;
+                    playheadStartX = Playhead.TranslationX;
                     break;
 
                 case GestureStatus.Running:
-                    double targetX = startX + e.TotalX;
+                    double targetX = playheadStartX + e.TotalX;
 
                     Playhead.TranslationX = Math.Clamp(targetX, 0, maxTranslationX);
 
-                    double progress = Playhead.TranslationX / maxTranslationX;
-                    UpdateMediaPosition(progress);
+                    playheadTimePosition = GeneralHelper.MapToTimeSpan(Playhead.TranslationX, trackBounds.Item1, trackBounds.Item2, trackStart, trackEnd);
+                    UpdateMediaPosition(playheadTimePosition);
                     break;
 
                 case GestureStatus.Completed:
                 case GestureStatus.Canceled:
-                    isDragging = false;
+                    draggingPlayhead = false;
                     break;
             }    
         }
 
-        private void UpdateMediaPosition(double progress)
+        private void UpdateMediaPosition(TimeSpan progress)
         {
-            if (MediaPreview_ME.Duration > TimeSpan.Zero)
+            if (MediaPreview_ME.Duration > TimeSpan.Zero && progress < MediaPreview_ME.Duration)
             {
-                TimeSpan newTime = TimeSpan.FromMilliseconds(MediaPreview_ME.Duration.TotalMilliseconds * progress);
-                MediaPreview_ME.SeekTo(newTime);
+                MediaPreview_ME.SeekTo(progress);
             }
         }
-
+ 
         public void SyncPlayheadtoTime(TimeSpan currentPosition, TimeSpan totalDuration)
         {
-            if (isDragging || totalDuration <= TimeSpan.Zero) return;
+            if (draggingPlayhead || totalDuration <= TimeSpan.Zero) return;
 
             double maxTranslationX = Timeline_AL.Width - Playhead.Width;
             if (maxTranslationX <= 0) return;
@@ -916,6 +912,5 @@ namespace VideoEditorApp
             Playhead.TranslationX = progress * maxTranslationX; 
         }
         #endregion
-
     }
 }
