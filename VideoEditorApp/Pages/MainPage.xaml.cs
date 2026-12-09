@@ -392,7 +392,7 @@ namespace VideoEditorApp
             }
         }
 
-        private void Export_BTN_Clicked(object? sender, EventArgs e)
+        private async void Export_BTN_Clicked(object? sender, EventArgs e)
         {
             bool validTimeline = false;
             foreach(TimelineTrack track in TimelineTracks)
@@ -406,8 +406,13 @@ namespace VideoEditorApp
             {
                 return;
             }
-            
-            //TODO Add Export
+
+            string? filePath = await FileHelper.PickMp4SavePathAsync();
+
+            ProgressOverlay_G.IsVisible = true;
+            await FFmpegTimelineRenderer.CreateVideoAsync(TimelineTracks, FFmpegExportProgress, 1920, 1080, 60, true, filePath);
+            ProgressOverlay_G.IsVisible = false;
+
         }
 
         private void ResetTimeline_BTN_Clicked(object? sender, EventArgs e)
