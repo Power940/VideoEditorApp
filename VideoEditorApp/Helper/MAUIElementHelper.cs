@@ -18,11 +18,9 @@
             return new Rect(x, y, element.Width, element.Height);
         }
 
-        public static TimeSpan TimeType_ENT_Unfocused(Entry view)
+        public static TimeSpan? TimeType_ENT_Unfocused(Entry view, TimeSpan original)
         {
-            TimeSpan value = TimeSpan.Zero;
-
-            if (TimeSpan.TryParseExact(view.Text, @"hh\:mm\:ss\.fff", null, out value))
+            if (TimeSpan.TryParseExact(view.Text, @"hh\:mm\:ss\.fff", null, out TimeSpan value))
             {
                 return value;
             }
@@ -33,7 +31,7 @@
                     string[] sections = view.Text.Split([':', '.']);
                     view.Text = "";
 
-                    if (sections.Length != 4) { view.Text = "00:00:00.000"; }
+                    if (sections.Length != 4) { view.Text = original.ToString(@"hh\:mm\:ss\.fff"); }
 
                     for (int i = 0; i < sections.Length; i++)
                     {
@@ -56,11 +54,11 @@
                 }
                 else
                 {
-                    view.Text = "00:00:00.000";
+                    view.Text = original.ToString(@"hh\:mm\:ss\.fff");
                 }
             }
 
-            return value;
+            return null;
         }
     }
 }

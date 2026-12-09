@@ -1,11 +1,11 @@
 ﻿// Third Party
 // MAUI / built-in C#
 using CommunityToolkit.Maui.Core;
+using CommunityToolkit.Maui.Views;
 using Gma.System.MouseKeyHook;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Input;
 using System.Collections.ObjectModel;
-using System.Diagnostics;
 // Local Namesapces
 using VideoEditorApp.Data;
 using VideoEditorApp.Helper;
@@ -21,7 +21,7 @@ namespace VideoEditorApp
         private readonly ObservableCollection<ImportedMediaItemDisplay> ImportedMedia = [];
         private TimelineTrack[] TimelineTracks = [new(true), new(true), new(true), new(false), new(false), new(false)];
         private readonly HashSet<WinKeys> HeldKeys = [];
-        private readonly BoxView[] ticks = new BoxView[500];
+        private readonly BoxView[] ticks = new BoxView[400];
         private readonly Border[] clips = new Border[150];
         private TimelineClip? selected;
         private readonly IProgress<double> FFmpegExportProgress;
@@ -30,24 +30,23 @@ namespace VideoEditorApp
         private TimeSpan trackStart = TimeSpan.Zero;
         private TimeSpan trackEnd = TimeSpan.FromMinutes(2);
         private TimeSpan timeRulerTickToTime = TimeSpan.FromSeconds(1);
+        private TimeSpan playheadTimePosition = TimeSpan.Zero;
 
         private bool deleteImportsMode = false;
-
         private double playheadStartX;
         private bool draggingPlayhead;
-        private TimeSpan playheadTimePosition = TimeSpan.Zero;
 
         public MainPage()
         {
             InitializeComponent();
-
             ImportedMediaCollection_CV.ItemsSource = ImportedMedia;
+            UpdateImportedMediaView();
+            SubscribeMouseKeyHook();
+            Timeline_AL.HandlerChanged += Timeline_AL_HandlerChanged;
+            Timeline_AL.HandlerChanging += Timeline_AL_HandlerChanging;
 
-            TapGestureRecognizer tapGesture = new();
-            DragGestureRecognizer dragGesture = new();
-
-            tapGesture.Tapped += TimelineClip_Tapped;
-            dragGesture.DragStarting += TimelineClip_DragStarting;
+            Rect temp = MAUIElementHelper.GetBoundsRelativeToPage(Track0_BV);
+            trackBounds = (temp.X, temp.Width);
 
             for (int i = 0; i < ticks.Length; i++)
             {
@@ -59,6 +58,10 @@ namespace VideoEditorApp
                 AbsoluteLayout.SetLayoutBounds(ticks[i], new RectF(0, 0, 2, 5));
                 Timeline_AL.Add(ticks[i]);
             }
+            TapGestureRecognizer tapGesture = new();
+            DragGestureRecognizer dragGesture = new();
+            tapGesture.Tapped += TimelineClip_Tapped;
+            dragGesture.DragStarting += TimelineClip_DragStarting;
             for (int i = 0; i < clips.Length; i++)
             {
                 clips[i] = new Border
@@ -67,37 +70,18 @@ namespace VideoEditorApp
                     Stroke = Colors.White,
                     StrokeThickness = 1,
                     BackgroundColor = Color.FromArgb("#FF777777"),
-                    Content = new Image
-                    {
-                        Aspect = Aspect.AspectFill
-                    },
-                    GestureRecognizers =
-                    {
-                        tapGesture,
-                        dragGesture
-                    }
+                    Content = new Image { Aspect = Aspect.AspectFill },
+                    GestureRecognizers = { tapGesture, dragGesture }
                 };
                 AbsoluteLayout.SetLayoutFlags(clips[i], Microsoft.Maui.Layouts.AbsoluteLayoutFlags.YProportional | Microsoft.Maui.Layouts.AbsoluteLayoutFlags.HeightProportional);
                 Timeline_AL.Add(clips[i]);
             }
-            
-            SubscribeMouseKeyHook();
-            UpdateImportedMediaView();
-
-            Timeline_AL.HandlerChanged += Timeline_AL_HandlerChanged;
-            Timeline_AL.HandlerChanging += Timeline_AL_HandlerChanging;
-
-            Rect temp = MAUIElementHelper.GetBoundsRelativeToPage(Track0_BV);
-            trackBounds = (temp.X, temp.Width);
 
             UpdateTimeRulerDisplay();
 
             FFmpegExportProgress = new Progress<double>(percentage =>
             {
-                MainThread.BeginInvokeOnMainThread(() =>
-                {
-                    Progress_PB.Progress = percentage / 100.0;
-                });
+                MainThread.BeginInvokeOnMainThread(() => { Progress_PB.Progress = percentage / 100.0; });
             });
         }
 
@@ -160,8 +144,8 @@ namespace VideoEditorApp
                             if (track.TimelineClips.Remove(selected))
                             {
                                 selected = null;
-                                UpdateTimelineClipDisplay();
                                 UpdateInspector();
+                                UpdateTimelineClipDisplay();
                                 break;
                             }
                         }
@@ -170,7 +154,14 @@ namespace VideoEditorApp
 
                 case WinKeys.P:
                     ProgressOverlay_G.IsVisible = true;
-                    await FFmpegTimelineRenderer.CreateVideoAsync(TimelineTracks, FFmpegExportProgress);
+                    try
+                    {
+                        await FFmpegTimelineRenderer.CreateVideoAsync(TimelineTracks, FFmpegExportProgress);
+                    }
+                    catch (Exception ex)
+                    {
+                        await DisplayAlertAsync("Export Error", ex.Message, "OK");
+                    }
                     ProgressOverlay_G.IsVisible = false;
                     MediaPreview_ME.Source = Path.Combine(FileHelper.GetProxyDirectory(), "preview.mp4");
                     break;
@@ -195,7 +186,8 @@ namespace VideoEditorApp
         {
             if (Timeline_AL.Handler?.PlatformView is UIElement nativeTimeline)
             {
-                nativeTimeline.AddHandler(UIElement.PointerWheelChangedEvent, new PointerEventHandler(Timeline_MouseScroll), true);
+                nativeTimeline.AddHandler(UIElement.PointerWheelChangedEvent, new PointerEventHandler(Timeline_MouseEvent), true);
+                nativeTimeline.AddHandler(UIElement.PointerPressedEvent, new PointerEventHandler(Timeline_MouseEvent), true);
             }
         }
 
@@ -203,21 +195,37 @@ namespace VideoEditorApp
         {
             if (e.OldHandler?.PlatformView is UIElement nativeTimeline)
             {
-                nativeTimeline.RemoveHandler(UIElement.PointerWheelChangedEvent, new PointerEventHandler(Timeline_MouseScroll));
+                nativeTimeline.RemoveHandler(UIElement.PointerWheelChangedEvent, new PointerEventHandler(Timeline_MouseEvent));
+                nativeTimeline.RemoveHandler(UIElement.PointerPressedEvent, new PointerEventHandler(Timeline_MouseEvent));
             }
         }
 
-        private void Timeline_MouseScroll(object sender, PointerRoutedEventArgs e)
+        private void Timeline_MouseEvent(object sender, PointerRoutedEventArgs e)
         {
             float delta = -e.GetCurrentPoint((UIElement)sender).Properties.MouseWheelDelta / 120.0f;
-            if (HeldKeys.Contains(WinKeys.ControlKey))
+            if (delta != 0)
             {
-                ShiftTimeline(timeRulerTickToTime * delta);
+                if (HeldKeys.Contains(WinKeys.ControlKey))
+                {
+                    ShiftTimeline(timeRulerTickToTime * delta);
+                }
+                else
+                {
+                    ChangeTimelineZoom(delta);
+                }
             }
-            else
+
+            if (e.GetCurrentPoint((UIElement)sender).Position.Y > 25 &&
+                e.GetCurrentPoint((UIElement)sender).Properties.IsLeftButtonPressed &&
+                Path.Combine(FileHelper.GetProxyDirectory(), "preview.mp4") is string path &&
+                File.Exists(path) &&
+                MediaPreview_ME.Source is not null &&
+                MediaPreview_ME.Source is FileMediaSource currentSource &&
+                currentSource.Path != path)
             {
-                ChangeTimelineZoom(delta);
+                MediaPreview_ME.Source = path;
             }
+
             e.Handled = true;
         }
         #endregion
@@ -529,7 +537,6 @@ namespace VideoEditorApp
                 Mute_VL_Inspector.IsVisible = false;
                 Trim_VL_Inspector.IsVisible = false;
                 return;
-                
             }
 
             bool isVideo = selected is VideoClip;
@@ -538,28 +545,72 @@ namespace VideoEditorApp
             Crop_VL_Inspector.IsVisible = isVideo;
             Volume_VL_Inspector.IsVisible = isAudio;
             Mute_VL_Inspector.IsVisible = isAudio;
-            Trim_VL_Inspector.IsVisible = isVideo || isAudio; 
+            Trim_VL_Inspector.IsVisible = isVideo || isAudio;
+            UpdateTrimInspectorValues();
         }
 
         private void TrimStart_ENT_Unfocused(object sender, FocusEventArgs e)
         {
-            if (selected is null) { return; }
-            MAUIElementHelper.TimeType_ENT_Unfocused((Entry)sender);
+            if (selected is null || MAUIElementHelper.TimeType_ENT_Unfocused(TrimStart_ENT, selected.TrimStart) is not TimeSpan newValue) { return; }
+
+            if (!selected.TrySetTrimStart(newValue))
+            {
+                UpdateTrimInspectorValues();
+                return;
+            }
+
+            UpdateTrimInspectorValues();
+            UpdateTimelineClipDisplay();
         }
+
         private void TrimEnd_ENT_Unfocused(object sender, FocusEventArgs e)
         {
-            if (selected is null) { return; }
-            MAUIElementHelper.TimeType_ENT_Unfocused((Entry)sender);
+            if (selected is null || MAUIElementHelper.TimeType_ENT_Unfocused(TrimEnd_ENT, selected.TrimEnd) is not TimeSpan newValue) { return; }
+
+            if (!selected.TrySetTrimEnd(newValue))
+            {
+                UpdateTrimInspectorValues();
+                return;
+            }
+
+            UpdateTrimInspectorValues();
+            UpdateTimelineClipDisplay();
         }
+
         private void TimelineStart_ENT_Unfocused(object sender, FocusEventArgs e)
         {
-            if (selected is null) { return; }
-            MAUIElementHelper.TimeType_ENT_Unfocused((Entry)sender);
+            if (selected is null || MAUIElementHelper.TimeType_ENT_Unfocused(TrimTimelineStart_ENT, selected.StartPosition) is not TimeSpan newValue) { return; }
+
+            if (!selected.TrySetStartPosition(newValue))
+            {
+                UpdateTrimInspectorValues();
+                return;
+            }
+
+            UpdateTrimInspectorValues();
+            UpdateTimelineClipDisplay();
         }
+
         private void TimelineEnd_ENT_Unfocused(object sender, FocusEventArgs e)
         {
-            if (selected is null) { return; }
-            MAUIElementHelper.TimeType_ENT_Unfocused((Entry)sender);
+            if (selected is null || MAUIElementHelper.TimeType_ENT_Unfocused(TrimTimelineEnd_ENT, selected.EndPosition) is not TimeSpan newValue) { return; }
+
+            if (!selected.TrySetEndPosition(newValue))
+            {
+                UpdateTrimInspectorValues();
+                return;
+            }
+
+            UpdateTrimInspectorValues();
+            UpdateTimelineClipDisplay();
+        }
+
+        private void UpdateTrimInspectorValues()
+        {
+            TrimStart_ENT.Text = selected!.TrimStart.ToString(@"hh\:mm\:ss\.fff");
+            TrimEnd_ENT.Text = selected!.TrimEnd.ToString(@"hh\:mm\:ss\.fff");
+            TrimTimelineStart_ENT.Text = selected!.StartPosition.ToString(@"hh\:mm\:ss\.fff");
+            TrimTimelineEnd_ENT.Text = selected!.EndPosition.ToString(@"hh\:mm\:ss\.fff");
         }
         #endregion
 
@@ -709,13 +760,16 @@ namespace VideoEditorApp
                 if (item is ImportedMediaItemDisplay mediaItem && File.Exists(Path.Combine(mediaItem.FolderPath, "clip.mp4")))
                 {
                     TimeSpan fullDuration = FFmpegHelper.GetDuration(Path.Combine(mediaItem.FolderPath, "clip.mp4"));
-                    TimelineTracks[0].TimelineClips.Add(new VideoClip(
+                    VideoClip clip = new(
                         new("clip", mediaItem.FolderPath, "mp4", fullDuration),
                         GeneralHelper.MapToTimeSpan(cursorPos.X, trackBounds.Item1, trackBounds.Item2, trackStart, trackEnd),
                         TimeSpan.Zero,
                         fullDuration
-                        ));
+                        );
+                    TimelineTracks[0].TimelineClips.Add(clip);
 
+                    selected = clip;
+                    UpdateInspector();
                     UpdateTimelineClipDisplay();
                 }
             }
@@ -724,13 +778,16 @@ namespace VideoEditorApp
                 if (item is ImportedMediaItemDisplay mediaItem && File.Exists(Path.Combine(mediaItem.FolderPath, "clip.mp4")))
                 {
                     TimeSpan fullDuration = FFmpegHelper.GetDuration(Path.Combine(mediaItem.FolderPath, "clip.mp4"));
-                    TimelineTracks[1].TimelineClips.Add(new VideoClip(
+                    VideoClip clip = new(
                         new("clip", mediaItem.FolderPath, "mp4", fullDuration),
                         GeneralHelper.MapToTimeSpan(cursorPos.X, trackBounds.Item1, trackBounds.Item2, trackStart, trackEnd),
                         TimeSpan.Zero,
                         fullDuration
-                        ));
+                        );
+                    TimelineTracks[1].TimelineClips.Add(clip);
 
+                    selected = clip;
+                    UpdateInspector();
                     UpdateTimelineClipDisplay();
                 }
             }
@@ -739,13 +796,16 @@ namespace VideoEditorApp
                 if (item is ImportedMediaItemDisplay mediaItem && File.Exists(Path.Combine(mediaItem.FolderPath, "clip.mp4")))
                 {
                     TimeSpan fullDuration = FFmpegHelper.GetDuration(Path.Combine(mediaItem.FolderPath, "clip.mp4"));
-                    TimelineTracks[2].TimelineClips.Add(new VideoClip(
+                    VideoClip clip = new(
                         new("clip", mediaItem.FolderPath, "mp4", fullDuration),
                         GeneralHelper.MapToTimeSpan(cursorPos.X, trackBounds.Item1, trackBounds.Item2, trackStart, trackEnd),
                         TimeSpan.Zero,
                         fullDuration
-                        ));
+                        );
+                    TimelineTracks[2].TimelineClips.Add(clip);
 
+                    selected = clip;
+                    UpdateInspector();
                     UpdateTimelineClipDisplay();
                 }
             }
@@ -754,13 +814,16 @@ namespace VideoEditorApp
                 if (item is ImportedMediaItemDisplay mediaItem && File.Exists(Path.Combine(mediaItem.FolderPath, "clip.wav")))
                 {
                     TimeSpan fullDuration = FFmpegHelper.GetDuration(Path.Combine(mediaItem.FolderPath, "clip.wav"));
-                    TimelineTracks[3].TimelineClips.Add(new AudioClip(
+                    AudioClip clip = new(
                         new("clip", mediaItem.FolderPath, "wav", fullDuration),
                         GeneralHelper.MapToTimeSpan(cursorPos.X, trackBounds.Item1, trackBounds.Item2, trackStart, trackEnd),
                         TimeSpan.Zero,
                         fullDuration
-                        ));
+                        );
+                    TimelineTracks[3].TimelineClips.Add(clip);
 
+                    selected = clip;
+                    UpdateInspector();
                     UpdateTimelineClipDisplay();
                 }
             }
@@ -769,13 +832,16 @@ namespace VideoEditorApp
                 if (item is ImportedMediaItemDisplay mediaItem && File.Exists(Path.Combine(mediaItem.FolderPath, "clip.wav")))
                 {
                     TimeSpan fullDuration = FFmpegHelper.GetDuration(Path.Combine(mediaItem.FolderPath, "clip.wav"));
-                    TimelineTracks[4].TimelineClips.Add(new AudioClip(
+                    AudioClip clip = new(
                         new("clip", mediaItem.FolderPath, "wav", fullDuration),
                         GeneralHelper.MapToTimeSpan(cursorPos.X, trackBounds.Item1, trackBounds.Item2, trackStart, trackEnd),
                         TimeSpan.Zero,
                         fullDuration
-                        ));
+                        );
+                    TimelineTracks[4].TimelineClips.Add(clip);
 
+                    selected = clip;
+                    UpdateInspector();
                     UpdateTimelineClipDisplay();
                 }
             }
@@ -784,13 +850,16 @@ namespace VideoEditorApp
                 if (item is ImportedMediaItemDisplay mediaItem && File.Exists(Path.Combine(mediaItem.FolderPath, "clip.wav")))
                 {
                     TimeSpan fullDuration = FFmpegHelper.GetDuration(Path.Combine(mediaItem.FolderPath, "clip.wav"));
-                    TimelineTracks[5].TimelineClips.Add(new AudioClip(
+                    AudioClip clip = new(
                         new("clip", mediaItem.FolderPath, "wav", fullDuration),
                         GeneralHelper.MapToTimeSpan(cursorPos.X, trackBounds.Item1, trackBounds.Item2, trackStart, trackEnd),
                         TimeSpan.Zero,
                         fullDuration
-                        ));
+                        );
+                    TimelineTracks[5].TimelineClips.Add(clip);
 
+                    selected = clip;
+                    UpdateInspector();
                     UpdateTimelineClipDisplay();
                 }
             }
@@ -809,10 +878,11 @@ namespace VideoEditorApp
                         track.TimelineClips.Remove(videoClip);
                     }
 
-                    clip.StartPosition = GeneralHelper.MapToTimeSpan(cursorPos.X, trackBounds.Item1, trackBounds.Item2, trackStart, trackEnd);
-                    clip.EndPosition = clip.StartPosition + clip.TrimDuration;
+                    clip.TrySetStartPosition(GeneralHelper.MapToTimeSpan(cursorPos.X, trackBounds.Item1, trackBounds.Item2, trackStart, trackEnd));
 
                     TimelineTracks[0].TimelineClips.Add(clip);
+                    selected = clip;
+                    UpdateInspector();
                     UpdateTimelineClipDisplay();
                 }
                 else if (MAUIElementHelper.GetBoundsRelativeToPage(Track1_BV).Contains(cursorPos))
@@ -822,10 +892,11 @@ namespace VideoEditorApp
                         track.TimelineClips.Remove(videoClip);
                     }
 
-                    clip.StartPosition = GeneralHelper.MapToTimeSpan(cursorPos.X, trackBounds.Item1, trackBounds.Item2, trackStart, trackEnd);
-                    clip.EndPosition = clip.StartPosition + clip.TrimDuration;
+                    clip.TrySetStartPosition(GeneralHelper.MapToTimeSpan(cursorPos.X, trackBounds.Item1, trackBounds.Item2, trackStart, trackEnd));
 
                     TimelineTracks[1].TimelineClips.Add(clip);
+                    selected = clip;
+                    UpdateInspector();
                     UpdateTimelineClipDisplay();
                 }
                 else if (MAUIElementHelper.GetBoundsRelativeToPage(Track2_BV).Contains(cursorPos))
@@ -835,10 +906,11 @@ namespace VideoEditorApp
                         track.TimelineClips.Remove(videoClip);
                     }
 
-                    clip.StartPosition = GeneralHelper.MapToTimeSpan(cursorPos.X, trackBounds.Item1, trackBounds.Item2, trackStart, trackEnd);
-                    clip.EndPosition = clip.StartPosition + clip.TrimDuration;
+                    clip.TrySetStartPosition(GeneralHelper.MapToTimeSpan(cursorPos.X, trackBounds.Item1, trackBounds.Item2, trackStart, trackEnd));
 
                     TimelineTracks[2].TimelineClips.Add(clip);
+                    selected = clip;
+                    UpdateInspector();
                     UpdateTimelineClipDisplay();
                 }
             }
@@ -851,10 +923,11 @@ namespace VideoEditorApp
                         track.TimelineClips.Remove(audioClip);
                     }
 
-                    clip.StartPosition = GeneralHelper.MapToTimeSpan(cursorPos.X, trackBounds.Item1, trackBounds.Item2, trackStart, trackEnd);
-                    clip.EndPosition = clip.StartPosition + clip.TrimDuration;
+                    clip.TrySetStartPosition(GeneralHelper.MapToTimeSpan(cursorPos.X, trackBounds.Item1, trackBounds.Item2, trackStart, trackEnd));
 
                     TimelineTracks[3].TimelineClips.Add(clip);
+                    selected = clip;
+                    UpdateInspector();
                     UpdateTimelineClipDisplay();
                 }
                 else if (MAUIElementHelper.GetBoundsRelativeToPage(Track4_BV).Contains(cursorPos))
@@ -864,10 +937,11 @@ namespace VideoEditorApp
                         track.TimelineClips.Remove(audioClip);
                     }
 
-                    clip.StartPosition = GeneralHelper.MapToTimeSpan(cursorPos.X, trackBounds.Item1, trackBounds.Item2, trackStart, trackEnd);
-                    clip.EndPosition = clip.StartPosition + clip.TrimDuration;
+                    clip.TrySetStartPosition(GeneralHelper.MapToTimeSpan(cursorPos.X, trackBounds.Item1, trackBounds.Item2, trackStart, trackEnd));
 
                     TimelineTracks[4].TimelineClips.Add(clip);
+                    selected = clip;
+                    UpdateInspector();
                     UpdateTimelineClipDisplay();
                 }
                 else if (MAUIElementHelper.GetBoundsRelativeToPage(Track5_BV).Contains(cursorPos))
@@ -877,10 +951,11 @@ namespace VideoEditorApp
                         track.TimelineClips.Remove(audioClip);
                     }
 
-                    clip.StartPosition = GeneralHelper.MapToTimeSpan(cursorPos.X, trackBounds.Item1, trackBounds.Item2, trackStart, trackEnd);
-                    clip.EndPosition = clip.StartPosition + clip.TrimDuration;
+                    clip.TrySetStartPosition(GeneralHelper.MapToTimeSpan(cursorPos.X, trackBounds.Item1, trackBounds.Item2, trackStart, trackEnd));
 
                     TimelineTracks[5].TimelineClips.Add(clip);
+                    selected = clip;
+                    UpdateInspector();
                     UpdateTimelineClipDisplay();
                 }
             }

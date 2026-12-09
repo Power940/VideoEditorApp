@@ -11,6 +11,5 @@
         {
             return $"File Name: {FileName}, File Path: {FolderPath}, File Type: {FileType}, File Duration: {FileDuration}";
         }
-
     }
 }

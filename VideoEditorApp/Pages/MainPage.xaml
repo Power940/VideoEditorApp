@@ -9,7 +9,7 @@
             <DropGestureRecognizer AllowDrop="True" Drop="OnPageDrop" />
         </Grid.GestureRecognizers>
 
-
+        <!-- Imported Media Window -->
         <Border Grid.Row="1" Stroke="Black">
 
             <CollectionView x:Name="ImportedMediaCollection_CV" SelectionMode="Single">
@@ -43,6 +43,7 @@
 
         </Border>
 
+        <!-- Preview Window -->
         <Border Grid.Row="1" Grid.Column="1"
                 Stroke="Black">
 
@@ -60,6 +61,7 @@
 
         </Border>
 
+        <!-- Inspector Window -->
         <Border Grid.Row="1" Grid.Column="2"
                 Stroke="Black">
             <VerticalStackLayout x:Name="Inspector_VL"
@@ -119,34 +121,39 @@
                     <Label Text="Trim Start"
                            FontSize="18"
                            Margin="15, 5"/>
-                    <Entry Text="00:00:00.000"
+                    <Entry x:Name="TrimStart_ENT"
+                           Text="00:00:00.000"
                            FontSize="18"
                            Unfocused="TrimStart_ENT_Unfocused"/>
 
                     <Label Text="Trim End"
                            FontSize="18"
                            Margin="15, 5"/>
-                    <Entry Text="00:00:00.000"
+                    <Entry x:Name="TrimEnd_ENT"
+                           Text="00:00:00.000"
                            FontSize="18"
                            Unfocused="TrimEnd_ENT_Unfocused"/>
 
                     <Label Text="Timeline Start"
                            FontSize="18"
                            Margin="15, 5"/>
-                    <Entry Text="00:00:00.000"
+                    <Entry x:Name="TrimTimelineStart_ENT"
+                           Text="00:00:00.000"
                            FontSize="18"
                            Unfocused="TimelineStart_ENT_Unfocused"/>
 
                     <Label Text="Timeline End"
                            FontSize="18"
                            Margin="15, 5"/>
-                    <Entry Text="00:00:00.000"
+                    <Entry x:Name="TrimTimelineEnd_ENT"
+                           Text="00:00:00.000"
                            FontSize="18"
                            Unfocused="TimelineEnd_ENT_Unfocused"/>
                 </VerticalStackLayout>
             </VerticalStackLayout>
         </Border>
 
+        <!-- Timeline Window -->
         <Border Grid.Row="2" Grid.ColumnSpan="3"
                 Stroke="Black">
             <AbsoluteLayout x:Name="Timeline_AL">
@@ -216,6 +223,7 @@
             </AbsoluteLayout>
         </Border>
 
+        <!-- Top Row Buttons -->
         <HorizontalStackLayout Spacing="12" HorizontalOptions="Start">
             <Button ImageSource="import_one.png" Clicked="Import_BTN_Clicked" Margin="12,0,0,0"/>
             <Button ImageSource="import_multi.png" Clicked="ImportMulti_BTN_Clicked"/>
@@ -224,6 +232,7 @@
             <Button ImageSource="clear.png" Clicked="ResetTimeline_BTN_Clicked" BackgroundColor="DarkRed"/>
         </HorizontalStackLayout>
 
+        <!-- Progress Overlay -->
         <Grid x:Name="ProgressOverlay_G"
               IsVisible="False"
               BackgroundColor="#80000000"
