@@ -500,6 +500,21 @@ namespace VideoEditorApp
                 };
             });
         }
+
+        private void MediaPreview_ME_PositionChanged(object? sender, MediaPositionChangedEventArgs e)
+        {
+            double newPlayheadX = GeneralHelper.MapFromTimeSpan(e.Position, trackStart, trackEnd, trackBounds.Item1, trackBounds.Item2, false);
+
+            if (newPlayheadX >= trackBounds.Item1 && newPlayheadX <= trackBounds.Item2)
+            {
+                Playhead.IsVisible = true;
+                Playhead.TranslationX = newPlayheadX;
+            }
+            else
+            {
+                Playhead.IsVisible = false;
+            }
+        }
         #endregion
 
         #region Inspector
@@ -512,18 +527,18 @@ namespace VideoEditorApp
                 Volume_VL_Inspector.IsVisible = false;
                 Crop_VL_Inspector.IsVisible = false;
                 Mute_VL_Inspector.IsVisible = false;
-                TrimStart_VL_Inspector.IsVisible = false;
+                Trim_VL_Inspector.IsVisible = false;
                 return;
                 
             }
 
-            bool isVideo = selected is VideoClip; 
+            bool isVideo = selected is VideoClip;
             bool isAudio = selected is AudioClip;
 
             Crop_VL_Inspector.IsVisible = isVideo;
             Volume_VL_Inspector.IsVisible = isAudio;
-            Mute_VL_Inspector.IsVisible = isAudio; 
-            TrimStart_VL_Inspector.IsVisible = isVideo || isAudio; 
+            Mute_VL_Inspector.IsVisible = isAudio;
+            Trim_VL_Inspector.IsVisible = isVideo || isAudio; 
         }
 
         private void TrimStart_ENT_Unfocused(object sender, FocusEventArgs e)

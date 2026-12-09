@@ -47,7 +47,7 @@
                 Stroke="Black">
 
             <Grid RowDefinitions="*, 50">
-                <toolkit:MediaElement x:Name="MediaPreview_ME" StateChanged="MediaPreview_ME_StateChanged"/>
+                <toolkit:MediaElement x:Name="MediaPreview_ME" StateChanged="MediaPreview_ME_StateChanged" PositionChanged="MediaPreview_ME_PositionChanged"/>
                 <FlexLayout Grid.Row="1" HorizontalOptions="Center" JustifyContent="SpaceEvenly" Wrap="NoWrap">
                     <Button x:Name="ToStart_BTN" Text="|&lt;&lt;" WidthRequest="100" HeightRequest="50" Pressed="ToStart_BTN_Pressed"/>
                     <Button x:Name="Back10_BTN" Text="&lt; 10s" WidthRequest="100" HeightRequest="50" Pressed="Back10_BTN_Pressed"/>
@@ -115,7 +115,7 @@
                             HorizontalOptions="Start"
                             Margin="25, 5"/>
                 </VerticalStackLayout>
-                <VerticalStackLayout x:Name="TrimStart_VL_Inspector" IsVisible="False">
+                <VerticalStackLayout x:Name="Trim_VL_Inspector" IsVisible="False">
                     <Label Text="Trim Start"
                            FontSize="18"
                            Margin="15, 5"/>
