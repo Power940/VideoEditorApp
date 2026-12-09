@@ -428,6 +428,7 @@ namespace VideoEditorApp
 
             ProgressOverlay_G.IsVisible = true;
             await FFmpegTimelineRenderer.CreateVideoAsync(TimelineTracks, FFmpegExportProgress, 1920, 1080, 60, true, filePath);
+            await DisplayAlertAsync("Notice", "Operation completed. Exported to:" + filePath, "OK");
             ProgressOverlay_G.IsVisible = false;
 
         }
