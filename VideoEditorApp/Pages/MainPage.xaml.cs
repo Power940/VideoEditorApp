@@ -614,6 +614,14 @@ namespace VideoEditorApp
             TrimTimelineStart_ENT.Text = selected!.StartPosition.ToString(@"hh\:mm\:ss\.fff");
             TrimTimelineEnd_ENT.Text = selected!.EndPosition.ToString(@"hh\:mm\:ss\.fff");
         }
+
+        private void ENT_Completed(object sender, EventArgs e)
+        {
+            if (sender is Entry entry)
+            {
+                entry.Unfocus();
+            }
+        }
         #endregion
 
         #region Timeline

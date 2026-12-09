@@ -89,24 +89,48 @@
                                   IsChecked="{Binding Path=IsMuted, Mode=TwoWay}"/>
                     </VerticalStackLayout>
 
-                    <VerticalStackLayout x:Name="Crop_VL_Inspector" IsVisible="False">
+                    <VerticalStackLayout x:Name="Crop_VL_Inspector" IsVisible="False" HorizontalOptions="Fill">
                         <Label Text="Crop" FontSize="18" Margin="15, 5"/>
-                        <Slider Minimum="0" Maximum="1"
-                                WidthRequest="160"
-                                HorizontalOptions="Start"
-                                Margin="25, 5"/>
-                        <Slider Minimum="0" Maximum="1"
-                                WidthRequest="160"
-                                HorizontalOptions="Start"
-                                Margin="25, 5"/>
-                        <Slider Minimum="0" Maximum="1"
-                                WidthRequest="160"
-                                HorizontalOptions="Start"
-                                Margin="25, 5"/>
-                        <Slider Minimum="0" Maximum="1"
-                                WidthRequest="160"
-                                HorizontalOptions="Start"
-                                Margin="25, 5"/>
+
+                        <Grid ColumnDefinitions="*,*,*" RowDefinitions="*,*,*,*" ColumnSpacing="15" Margin="30, 5">
+
+                            <Label Grid.Column="0" Grid.Row="0" Text="Source" FontSize="16"/>
+
+                            <Slider Grid.Column="1" Grid.Row="0"
+                                    Minimum="0" Maximum="1"
+                                    HorizontalOptions="Fill"/>
+
+                            <Slider Grid.Column="2" Grid.Row="0"
+                                    Minimum="0" Maximum="1"
+                                    HorizontalOptions="Fill"/>
+
+                            <Slider Grid.Column="1" Grid.Row="1"
+                                    Minimum="0" Maximum="1"
+                                    HorizontalOptions="Fill"/>
+
+                            <Slider Grid.Column="2" Grid.Row="1"
+                                    Minimum="0" Maximum="1"
+                                    HorizontalOptions="Fill"/>
+
+                            
+                            <Label Grid.Column="0" Grid.Row="2" Text="Placement" FontSize="16"/>
+
+                            <Slider Grid.Column="1" Grid.Row="2"
+                                    Minimum="0" Maximum="1"
+                                    HorizontalOptions="Fill"/>
+
+                            <Slider Grid.Column="2" Grid.Row="2"
+                                    Minimum="0" Maximum="1"
+                                    HorizontalOptions="Fill"/>
+
+                            <Slider Grid.Column="1" Grid.Row="3"
+                                    Minimum="0" Maximum="1"
+                                    HorizontalOptions="Fill"/>
+
+                            <Slider Grid.Column="2" Grid.Row="3"
+                                    Minimum="0" Maximum="1"
+                                    HorizontalOptions="Fill"/>
+                        </Grid>
                     </VerticalStackLayout>
 
                     <VerticalStackLayout x:Name="Trim_VL_Inspector" IsVisible="False">
@@ -114,25 +138,33 @@
                         <Entry x:Name="TrimStart_ENT"
                                Text="00:00:00.000"
                                FontSize="18"
-                               Unfocused="TrimStart_ENT_Unfocused"/>
+                               Unfocused="TrimStart_ENT_Unfocused"
+                               Completed="ENT_Completed"
+                               ReturnType="Done"/>
 
                         <Label Text="Trim End" FontSize="18" Margin="15, 5"/>
                         <Entry x:Name="TrimEnd_ENT"
                                Text="00:00:00.000"
                                FontSize="18"
-                               Unfocused="TrimEnd_ENT_Unfocused"/>
+                               Unfocused="TrimEnd_ENT_Unfocused"
+                               Completed="ENT_Completed"
+                               ReturnType="Done"/>
 
                         <Label Text="Timeline Start" FontSize="18" Margin="15, 5"/>
                         <Entry x:Name="TrimTimelineStart_ENT"
                                Text="00:00:00.000"
                                FontSize="18"
-                               Unfocused="TimelineStart_ENT_Unfocused"/>
+                               Unfocused="TimelineStart_ENT_Unfocused"
+                               Completed="ENT_Completed"
+                               ReturnType="Done"/>
 
                         <Label Text="Timeline End" FontSize="18" Margin="15, 5"/>
                         <Entry x:Name="TrimTimelineEnd_ENT"
                                Text="00:00:00.000"
                                FontSize="18"
-                               Unfocused="TimelineEnd_ENT_Unfocused"/>
+                               Unfocused="TimelineEnd_ENT_Unfocused"
+                               Completed="ENT_Completed"
+                               ReturnType="Done"/>
                     </VerticalStackLayout>
 
                 </VerticalStackLayout>
