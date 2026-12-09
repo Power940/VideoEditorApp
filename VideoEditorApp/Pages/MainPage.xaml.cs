@@ -307,7 +307,7 @@ namespace VideoEditorApp
             if (FFmpegHelper.GetRawVideoAudioData(file.FullPath).AudioStreams.Count == 0) { folderPathAudio = null; }
             if (Directory.Exists(folderPathVideo)) { Directory.Delete(folderPathVideo, true); }
             if (Directory.Exists(folderPathAudio)) { Directory.Delete(folderPathAudio, true); }
-            if (folderPathVideo is not null) { Directory.CreateDirectory(folderPathVideo); FFmpegHelper.CopyVideoRemoveAudioAsync(file.FullPath, Path.Combine(folderPathVideo, "original", Path.GetExtension(file.FullPath))); }
+            if (folderPathVideo is not null) { Directory.CreateDirectory(folderPathVideo); FFmpegHelper.CopyVideoRemoveAudioAsync(file.FullPath, Path.Combine(folderPathVideo, $"original{Path.GetExtension(file.FullPath)}")); }
             if (folderPathAudio is not null) { Directory.CreateDirectory(folderPathAudio); }
 
             await FFmpegHelper.Create720pSplitVideoAudioAsync(
@@ -334,7 +334,7 @@ namespace VideoEditorApp
                 if (FFmpegHelper.GetRawVideoAudioData(file.FullPath).AudioStreams.Count == 0) { folderPathAudio = null; }
                 if (Directory.Exists(folderPathVideo)) { Directory.Delete(folderPathVideo, true); }
                 if (Directory.Exists(folderPathAudio)) { Directory.Delete(folderPathAudio, true); }
-                if (folderPathVideo is not null) { Directory.CreateDirectory(folderPathVideo); }
+                if (folderPathVideo is not null) { Directory.CreateDirectory(folderPathVideo); FFmpegHelper.CopyVideoRemoveAudioAsync(file.FullPath, Path.Combine(folderPathVideo, $"original{Path.GetExtension(file.FullPath)}")); }
                 if (folderPathAudio is not null) { Directory.CreateDirectory(folderPathAudio); }
 
                 await FFmpegHelper.Create720pSplitVideoAudioAsync(
@@ -391,7 +391,7 @@ namespace VideoEditorApp
             }
         }
 
-        private void Export_BTN_Clicked(object? sender, EventArgs e)
+        private async void Export_BTN_Clicked(object? sender, EventArgs e)
         {
             bool validTimeline = false;
             foreach(TimelineTrack track in TimelineTracks)
@@ -405,8 +405,14 @@ namespace VideoEditorApp
             {
                 return;
             }
-            
+
             //TODO Add Export
+            string? filePath = await FileHelper.PickMp4SavePathAsync();
+
+            ProgressOverlay_G.IsVisible = true;
+            await FFmpegTimelineRenderer.CreateVideoAsync(TimelineTracks, FFmpegExportProgress, 1920, 1080, 60, true, filePath);
+            ProgressOverlay_G.IsVisible = false;
+
         }
 
         private void ResetTimeline_BTN_Clicked(object? sender, EventArgs e)
@@ -863,6 +869,7 @@ namespace VideoEditorApp
                 UpdateInspector();
             }
         }
+        #endregion
 
         #region Playhead
         private void OnPlayheadPanUpdated(object sender, PanUpdatedEventArgs e)
@@ -912,5 +919,6 @@ namespace VideoEditorApp
             double progress = Math.Clamp(currentPosition.TotalMilliseconds / totalDuration.TotalMilliseconds, 0, 1);
             Playhead.TranslationX = progress * maxTranslationX; 
         }
+        #endregion
     }
 }
