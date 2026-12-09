@@ -1,15 +1,14 @@
 ﻿// Third Party
+// MAUI / built-in C#
+using CommunityToolkit.Maui.Core;
 using Gma.System.MouseKeyHook;
-
+using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Input;
+using System.Collections.ObjectModel;
+using System.Diagnostics;
 // Local Namesapces
 using VideoEditorApp.Data;
 using VideoEditorApp.Helper;
-
-// MAUI / built-in C#
-using CommunityToolkit.Maui.Core;
-using System.Collections.ObjectModel;
-using Microsoft.UI.Xaml;
-using Microsoft.UI.Xaml.Input;
 using WinKeys = System.Windows.Forms.Keys;
 
 
@@ -95,13 +94,10 @@ namespace VideoEditorApp
 
             FFmpegExportProgress = new Progress<double>(percentage =>
             {
-                if (ProgressOverlay_G.IsVisible)
+                MainThread.BeginInvokeOnMainThread(() =>
                 {
-                    MainThread.BeginInvokeOnMainThread(() =>
-                    {
-                        Progress_PB.Progress = percentage;
-                    });
-                }
+                    Progress_PB.Progress = percentage / 100.0;
+                });
             });
         }
 
@@ -409,10 +405,26 @@ namespace VideoEditorApp
 
             string? filePath = await FileHelper.PickMp4SavePathAsync();
 
+            Progress_PB.Progress = 0;
             ProgressOverlay_G.IsVisible = true;
-            await FFmpegTimelineRenderer.CreateVideoAsync(TimelineTracks, FFmpegExportProgress, 1920, 1080, 60, true, filePath);
-            ProgressOverlay_G.IsVisible = false;
 
+            try
+            {
+                await FFmpegTimelineRenderer.CreateVideoAsync(
+                    TimelineTracks,
+                    FFmpegExportProgress,
+                    1920, 1080, 60, true, filePath
+                );
+                await DisplayAlertAsync("Notice", "Operation completed. Exported to:" + filePath, "OK");
+            }
+            catch (Exception ex)
+            {
+                await DisplayAlertAsync("Export Error", ex.Message, "OK");
+            }
+            finally
+            {
+                ProgressOverlay_G.IsVisible = false;
+            }
         }
 
         private void ResetTimeline_BTN_Clicked(object? sender, EventArgs e)

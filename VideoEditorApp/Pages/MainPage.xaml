@@ -238,7 +238,11 @@
                     StrokeShape="RoundRectangle 10">
                 <VerticalStackLayout Spacing="12">
                     <Label x:Name="Progress_LB" Text="Working..." HorizontalOptions="Center" TextColor="Black"/>
-                    <ProgressBar x:Name="Progress_PB" Progress="0" HorizontalOptions="Fill"/>
+                    <ProgressBar x:Name="Progress_PB"
+                                 Progress="0"
+                                 HorizontalOptions="Fill"
+                                 ProgressColor="LimeGreen"
+                                 BackgroundColor="Gray"/>
                 </VerticalStackLayout>
             </Border>
             
