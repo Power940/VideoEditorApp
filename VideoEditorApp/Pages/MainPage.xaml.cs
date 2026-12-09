@@ -33,8 +33,6 @@ namespace VideoEditorApp
         private TimeSpan timeRulerTickToTime = TimeSpan.FromSeconds(1);
 
         private bool deleteImportsMode = false;
-        private double startX = 0;
-        private bool isDragging = false;
 
         private double playheadStartX;
         private bool draggingPlayhead;
