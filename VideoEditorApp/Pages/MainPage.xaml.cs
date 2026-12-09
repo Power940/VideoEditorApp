@@ -407,7 +407,6 @@ namespace VideoEditorApp
                 return;
             }
 
-            //TODO Add Export
             string? filePath = await FileHelper.PickMp4SavePathAsync();
 
             ProgressOverlay_G.IsVisible = true;
