@@ -50,6 +50,8 @@ namespace VideoEditorApp
             tapGesture.Tapped += TimelineClip_Tapped;
             dragGesture.DragStarting += TimelineClip_DragStarting;
 
+            MediaPreview_ME.PositionChanged += MediaPreview_ME_PositionChanged;
+
             for (int i = 0; i < ticks.Length; i++)
             {
                 ticks[i] = new BoxView
@@ -103,6 +105,21 @@ namespace VideoEditorApp
                     });
                 }
             });
+        }
+
+        private void MediaPreview_ME_PositionChanged(object? sender, MediaPositionChangedEventArgs e)
+        {
+            double newPlayheadX = GeneralHelper.MapFromTimeSpan(e.Position, trackStart, trackEnd, trackBounds.Item1, trackBounds.Item2, false);
+
+            if (newPlayheadX >= trackBounds.Item1 && newPlayheadX <= trackBounds.Item2)
+            {
+                Playhead.IsVisible = true;
+                Playhead.TranslationX = newPlayheadX;
+            }
+            else
+            {
+                Playhead.IsVisible = false;
+            }
         }
 
         #region MouseKeyHook
