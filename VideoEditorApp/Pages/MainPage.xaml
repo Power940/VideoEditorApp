@@ -2,7 +2,12 @@
 <ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              xmlns:toolkit="http://schemas.microsoft.com/dotnet/2022/maui/toolkit"
+             xmlns:converters="clr-namespace:VideoEditorApp.Converters"
              x:Class="VideoEditorApp.MainPage">
+    
+    <ContentPage.Resources>
+        <converters:AspectRatioHeightConverter x:Key="AspectRatioHeightConverter" />
+    </ContentPage.Resources>
 
     <Grid RowDefinitions="50, 2*, *" ColumnDefinitions="2*, 5*, 2*">
         <Grid.GestureRecognizers>
@@ -121,27 +126,55 @@
                             
                             <Label Grid.Column="0" Grid.Row="2" Text="Placement" FontSize="16"/>
 
-                            <Slider x:Name="Crop_PlaceX_S"
+                            <Slider x:Name="Crop_DestinationX_S"
                                     Grid.Column="1" Grid.Row="2"
                                     Minimum="0" Maximum="1"
                                     HorizontalOptions="Fill"/>
 
-                            <Slider x:Name="Crop_PlaceW_S"
+                            <Slider x:Name="Crop_DestinationW_S"
                                     Grid.Column="2" Grid.Row="2"
                                     Minimum="0" Maximum="1"
                                     HorizontalOptions="Fill"
                                     FlowDirection="RightToLeft"/>
 
-                            <Slider x:Name="Crop_PlaceY_S"
+                            <Slider x:Name="Crop_DestinationY_S"
                                     Grid.Column="1" Grid.Row="3"
                                     Minimum="0" Maximum="1"
                                     HorizontalOptions="Fill"/>
 
-                            <Slider x:Name="Crop_PlaceH_S"
+                            <Slider x:Name="Crop_DestinationH_S"
                                     Grid.Column="2" Grid.Row="3"
                                     Minimum="0" Maximum="1"
                                     HorizontalOptions="Fill"
                                     FlowDirection="RightToLeft"/>
+
+                            <AbsoluteLayout x:Name="FullCropPreview_AL" Grid.Row="4" Grid.ColumnSpan="3">
+
+                                <Border x:Name="SrcCropPreviewContainer_B"
+                                        AbsoluteLayout.LayoutFlags="PositionProportional, WidthProportional"
+                                        AbsoluteLayout.LayoutBounds="0, 0, 0.5, AutoSize"
+                                        HeightRequest="{Binding Width, Source={x:Reference FullCropPreview_AL}, Converter={StaticResource AspectRatioHeightConverter}}"
+                                        Stroke="DarkRed">
+                                    <AbsoluteLayout HorizontalOptions="Fill" VerticalOptions="Fill">
+                                        <Border x:Name="SrcCropPreview_B"
+                                                Stroke="Red">
+                                        </Border>
+                                    </AbsoluteLayout>
+                                </Border>
+
+                                <Border x:Name="DesCropPreviewContainer_B"
+                                        AbsoluteLayout.LayoutFlags="PositionProportional, WidthProportional"
+                                        AbsoluteLayout.LayoutBounds="1, 0, 0.5, AutoSize"
+                                        HeightRequest="{Binding Width, Source={x:Reference FullCropPreview_AL}, Converter={StaticResource AspectRatioHeightConverter}}"
+                                        Stroke="DarkBlue">
+                                    <AbsoluteLayout HorizontalOptions="Fill" VerticalOptions="Fill">
+                                        <Border x:Name="DesCropPreview_B"
+                                                Stroke="Blue">
+                                        </Border>
+                                    </AbsoluteLayout>
+                                </Border>
+                                
+                            </AbsoluteLayout>
                         </Grid>
                     </VerticalStackLayout>
 

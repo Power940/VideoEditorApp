@@ -1,17 +1,16 @@
 ﻿// Third Party
-using Gma.System.MouseKeyHook;
-
 // MAUI / built-in C#
 using CommunityToolkit.Maui.Core;
 using CommunityToolkit.Maui.Views;
+using Gma.System.MouseKeyHook;
+using Microsoft.Maui.Layouts;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Input;
 using System.Collections.ObjectModel;
-using WinKeys = System.Windows.Forms.Keys;
-
 // Local Namesapces
 using VideoEditorApp.Data;
 using VideoEditorApp.Helper;
+using WinKeys = System.Windows.Forms.Keys;
 
 
 namespace VideoEditorApp
@@ -55,11 +54,11 @@ namespace VideoEditorApp
             Crop_SourceY_S.ValueChanged += (s, e) => OnSilderValueChanged((Slider)s!, Crop_SourceH_S);
             Crop_SourceH_S.ValueChanged += (s, e) => OnSilderValueChanged((Slider)s!, Crop_SourceY_S);
 
-            Crop_PlaceX_S.ValueChanged += (s, e) => OnSilderValueChanged((Slider)s!, Crop_PlaceW_S);
-            Crop_PlaceW_S.ValueChanged += (s, e) => OnSilderValueChanged((Slider)s!, Crop_PlaceX_S);
+            Crop_DestinationX_S.ValueChanged += (s, e) => OnSilderValueChanged((Slider)s!, Crop_DestinationW_S);
+            Crop_DestinationW_S.ValueChanged += (s, e) => OnSilderValueChanged((Slider)s!, Crop_DestinationX_S);
 
-            Crop_PlaceY_S.ValueChanged += (s, e) => OnSilderValueChanged((Slider)s!, Crop_PlaceH_S);
-            Crop_PlaceH_S.ValueChanged += (s, e) => OnSilderValueChanged((Slider)s!, Crop_PlaceY_S);
+            Crop_DestinationY_S.ValueChanged += (s, e) => OnSilderValueChanged((Slider)s!, Crop_DestinationH_S);
+            Crop_DestinationH_S.ValueChanged += (s, e) => OnSilderValueChanged((Slider)s!, Crop_DestinationY_S);
 
             Rect temp = MAUIElementHelper.GetBoundsRelativeToPage(Track0_BV);
             trackBounds = (temp.X, temp.Width);
@@ -584,10 +583,10 @@ namespace VideoEditorApp
                 Crop_SourceY_S.Value = src.Y;
                 Crop_SourceH_S.Value = src.Height;
 
-                Crop_PlaceX_S.Value = des.X;
-                Crop_PlaceW_S.Value = des.Width;
-                Crop_PlaceY_S.Value = des.Y;
-                Crop_PlaceH_S.Value = des.Height;
+                Crop_DestinationX_S.Value = des.X;
+                Crop_DestinationW_S.Value = des.Width;
+                Crop_DestinationY_S.Value = des.Y;
+                Crop_DestinationH_S.Value = des.Height;
             }
         }
 
@@ -665,62 +664,115 @@ namespace VideoEditorApp
 
         private void OnSilderValueChanged(Slider leader, Slider follower)
         {
-            if (updatingCropSlider || selected is null) { return; }
+            if (updatingCropSlider || selected is null || selected is not VideoClip clip) { return; }
 
             updatingCropSlider = true;
 
-            if (leader.Value + follower.Value > 1.0)
-            {
-                follower.Value = 1.0 - leader.Value;
-            }
+            if (leader.Value + follower.Value > 1.0) { follower.Value = 1.0 - leader.Value; }
 
-            Rect src = ((VideoClip)selected!).SrcCrop;
-            Rect des = ((VideoClip)selected!).DesCrop;
+            Rect src = clip.SrcCrop;
+            Rect des = clip.DesCrop;
 
             if (leader == Crop_SourceX_S)
             {
                 src.X = leader.Value;
                 src.Width = follower.Value;
+
+                AbsoluteLayout.SetLayoutBounds(SrcCropPreview_B, new Rect(
+                    src.X * SrcCropPreviewContainer_B.Width,
+                    src.Y * SrcCropPreviewContainer_B.Height,
+                    Math.Max(0, (1.0 - src.Width - src.X) * SrcCropPreviewContainer_B.Width),
+                    Math.Max(0, (1.0 - src.Height - src.Y) * SrcCropPreviewContainer_B.Height)
+                    ));
             }
             else if (leader == Crop_SourceW_S)
             {
                 src.X = follower.Value;
                 src.Width = leader.Value;
+
+                AbsoluteLayout.SetLayoutBounds(SrcCropPreview_B, new Rect(
+                    src.X * SrcCropPreviewContainer_B.Width,
+                    src.Y * SrcCropPreviewContainer_B.Height,
+                    Math.Max(0, (1.0 - src.Width - src.X) * SrcCropPreviewContainer_B.Width),
+                    Math.Max(0, (1.0 - src.Height - src.Y) * SrcCropPreviewContainer_B.Height)
+                    ));
             }
             else if (leader == Crop_SourceY_S)
             {
                 src.Y = leader.Value;
                 src.Height = follower.Value;
+
+                AbsoluteLayout.SetLayoutBounds(SrcCropPreview_B, new Rect(
+                    src.X * SrcCropPreviewContainer_B.Width,
+                    src.Y * SrcCropPreviewContainer_B.Height,
+                    Math.Max(0, (1.0 - src.Width - src.X) * SrcCropPreviewContainer_B.Width),
+                    Math.Max(0, (1.0 - src.Height - src.Y) * SrcCropPreviewContainer_B.Height)
+                    ));
             }
             else if (leader == Crop_SourceH_S)
             {
                 src.Y = follower.Value;
                 src.Height = leader.Value;
+
+                AbsoluteLayout.SetLayoutBounds(SrcCropPreview_B, new Rect(
+                    src.X * SrcCropPreviewContainer_B.Width,
+                    src.Y * SrcCropPreviewContainer_B.Height,
+                    Math.Max(0, (1.0 - src.Width - src.X) * SrcCropPreviewContainer_B.Width),
+                    Math.Max(0, (1.0 - src.Height - src.Y) * SrcCropPreviewContainer_B.Height)
+                    ));
             }
 
-            else if (leader == Crop_PlaceX_S)
+            else if (leader == Crop_DestinationX_S)
             {
                 des.X = leader.Value;
                 des.Width = follower.Value;
+
+                AbsoluteLayout.SetLayoutBounds(DesCropPreview_B, new Rect(
+                    des.X * DesCropPreviewContainer_B.Width,
+                    des.Y * DesCropPreviewContainer_B.Height,
+                    Math.Max(0, (1.0 - des.Width - des.X) * DesCropPreviewContainer_B.Width),
+                    Math.Max(0, (1.0 - des.Height - des.Y) * DesCropPreviewContainer_B.Height)
+                    ));
             }
-            else if (leader == Crop_PlaceW_S)
+            else if (leader == Crop_DestinationW_S)
             {
                 des.X = follower.Value;
                 des.Width = leader.Value;
+
+                AbsoluteLayout.SetLayoutBounds(DesCropPreview_B, new Rect(
+                    des.X * DesCropPreviewContainer_B.Width,
+                    des.Y * DesCropPreviewContainer_B.Height,
+                    Math.Max(0, (1.0 - des.Width - des.X) * DesCropPreviewContainer_B.Width),
+                    Math.Max(0, (1.0 - des.Height - des.Y) * DesCropPreviewContainer_B.Height)
+                    ));
             }
-            else if (leader == Crop_PlaceY_S)
+            else if (leader == Crop_DestinationY_S)
             {
                 des.Y = leader.Value;
                 des.Height = follower.Value;
+
+                AbsoluteLayout.SetLayoutBounds(DesCropPreview_B, new Rect(
+                    des.X * DesCropPreviewContainer_B.Width,
+                    des.Y * DesCropPreviewContainer_B.Height,
+                    Math.Max(0, (1.0 - des.Width - des.X) * DesCropPreviewContainer_B.Width),
+                    Math.Max(0, (1.0 - des.Height - des.Y) * DesCropPreviewContainer_B.Height)
+                    ));
             }
-            else if (leader == Crop_PlaceH_S)
+            else if (leader == Crop_DestinationH_S)
             {
                 des.Y = follower.Value;
                 des.Height = leader.Value;
+
+                AbsoluteLayout.SetLayoutBounds(DesCropPreview_B, new Rect(
+                    des.X * DesCropPreviewContainer_B.Width,
+                    des.Y * DesCropPreviewContainer_B.Height,
+                    Math.Max(0, (1.0 - des.Width - des.X) * DesCropPreviewContainer_B.Width),
+                    Math.Max(0, (1.0 - des.Height - des.Y) * DesCropPreviewContainer_B.Height)
+                    ));
             }
 
-            ((VideoClip)selected!).SrcCrop = src;
-            ((VideoClip)selected!).DesCrop = des;
+            clip.SrcCrop = src;
+            clip.DesCrop = des;
 
             updatingCropSlider = false;
         }
