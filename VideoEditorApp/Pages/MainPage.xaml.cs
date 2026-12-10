@@ -463,9 +463,9 @@ namespace VideoEditorApp
         private void ResetTimeline_BTN_Clicked(object? sender, EventArgs e)
         {
             TimelineTracks = [new(true), new(true), new(true), new(false), new(false), new(false)];
-            UpdateTimelineClipDisplay();
             selected = null;
             UpdateInspector();
+            UpdateTimelineClipDisplay();
         }
         #endregion
 
@@ -829,6 +829,8 @@ namespace VideoEditorApp
                     double startX = GeneralHelper.MapFromTimeSpan(clip.StartPosition, trackStart, trackEnd, trackBounds.Item1, trackBounds.Item2);
                     double endX = GeneralHelper.MapFromTimeSpan(clip.EndPosition, trackStart, trackEnd, trackBounds.Item1, trackBounds.Item2);
 
+                    currentClip.Stroke = clip == selected ? Colors.Blue : Colors.White;
+
                     AbsoluteLayout.SetLayoutBounds(currentClip, new Rect(startX, trackHeight, endX - startX, 0.12));
                 }
                 trackHeight += 0.15;
@@ -1131,6 +1133,7 @@ namespace VideoEditorApp
             {
                 selected = clip;
                 UpdateInspector();
+                UpdateTimelineClipDisplay();
             }
         }
         #endregion
