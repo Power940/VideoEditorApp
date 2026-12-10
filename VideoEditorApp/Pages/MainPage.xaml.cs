@@ -1,22 +1,26 @@
 ﻿// Third Party
+using Gma.System.MouseKeyHook;
+
 // MAUI / built-in C#
 using CommunityToolkit.Maui.Core;
 using CommunityToolkit.Maui.Views;
-using Gma.System.MouseKeyHook;
-using Microsoft.Maui.Layouts;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Input;
 using System.Collections.ObjectModel;
+using WinKeys = System.Windows.Forms.Keys;
+
 // Local Namesapces
 using VideoEditorApp.Data;
 using VideoEditorApp.Helper;
-using WinKeys = System.Windows.Forms.Keys;
 
 
 namespace VideoEditorApp
 {
     public partial class MainPage : ContentPage
     {
+        private static readonly Color clipNormalColor = Color.FromArgb("#FF777777");
+        private static readonly Color clipDeactivateColor = Color.FromArgb("#FF222222");
+
         private readonly IKeyboardMouseEvents localHook = Hook.AppEvents();
 
         private readonly ObservableCollection<ImportedMediaItemDisplay> ImportedMedia = [];
@@ -84,7 +88,7 @@ namespace VideoEditorApp
                     IsVisible = false,
                     Stroke = Colors.White,
                     StrokeThickness = 1,
-                    BackgroundColor = Color.FromArgb("#FF777777"),
+                    BackgroundColor = clipNormalColor,
                     Content = new Image { Aspect = Aspect.AspectFill },
                     GestureRecognizers = { tapGesture, dragGesture }
                 };
@@ -830,6 +834,17 @@ namespace VideoEditorApp
                     double endX = GeneralHelper.MapFromTimeSpan(clip.EndPosition, trackStart, trackEnd, trackBounds.Item1, trackBounds.Item2);
 
                     currentClip.Stroke = clip == selected ? Colors.Blue : Colors.White;
+                    currentClip.BackgroundColor = 
+                        (clip is AudioClip audioClip && (
+                            audioClip.IsMuted ||
+                            audioClip.Volume == 0.0f))
+                        ||
+                        (clip is VideoClip videoClip && (
+                            1 - videoClip.SrcCrop.X - videoClip.SrcCrop.Width == 0.0f ||
+                            1 - videoClip.SrcCrop.Y - videoClip.SrcCrop.Height == 0.0f ||
+                            1 - videoClip.DesCrop.X - videoClip.DesCrop.Width == 0.0f ||
+                            1 - videoClip.DesCrop.Y - videoClip.DesCrop.Height == 0.0f
+                        )) ? clipDeactivateColor : clipNormalColor;
 
                     AbsoluteLayout.SetLayoutBounds(currentClip, new Rect(startX, trackHeight, endX - startX, 0.12));
                 }
