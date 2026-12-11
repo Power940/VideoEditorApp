@@ -52,8 +52,8 @@ namespace VideoEditorApp
             Timeline_AL.HandlerChanged += Timeline_AL_HandlerChanged;
             Timeline_AL.HandlerChanging += Timeline_AL_HandlerChanging;
 
-            Crop_SourceX_S.ValueChanged += (s, e) => OnSilderValueChanged(Crop_SourceX_S, Crop_SourceW_S);
-            Crop_SourceW_S.ValueChanged += (s, e) => OnSilderValueChanged(Crop_SourceW_S, Crop_SourceX_S);
+            Crop_SourceX_S.ValueChanged += (s, e) => OnSilderValueChanged((Slider)s!, Crop_SourceW_S);
+            Crop_SourceW_S.ValueChanged += (s, e) => OnSilderValueChanged((Slider)s!, Crop_SourceX_S);
 
             Crop_SourceY_S.ValueChanged += (s, e) => OnSilderValueChanged((Slider)s!, Crop_SourceH_S);
             Crop_SourceH_S.ValueChanged += (s, e) => OnSilderValueChanged((Slider)s!, Crop_SourceY_S);
